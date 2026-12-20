@@ -829,6 +829,8 @@
       let panScrollLeft = 0;
       let panScrollTop = 0;
       let toastTimer = null;
+      let wheelPageTurnLock = false;
+      let wheelPageTurnTimer = null;
 
       // 토스트 알림
       function showToast(msg) {
@@ -1075,7 +1077,7 @@
       }
 
       // PDF 페이지 이동 (현재 페이지 상태 저장 -> 대상 페이지 상태 복원 -> 렌더링)
-      async function goToPdfPage(pageNum) {
+      async function goToPdfPage(pageNum, scrollTo) {
         if (state.docType !== "pdf" || !state.pdfDoc) return;
         const target = Math.max(1, Math.min(state.totalPages, parseInt(pageNum, 10) || 1));
         if (target === state.currentPage) {
@@ -1094,9 +1096,13 @@
           console.error("페이지 정보 로드 오류:", err);
         }
         updatePdfNavUI();
-        workspace.scrollTop = 0;
-        workspace.scrollLeft = 0;
         fitToWidth();
+        if (scrollTo === "bottom") {
+          workspace.scrollTop = Math.max(0, workspace.scrollHeight - workspace.clientHeight);
+        } else {
+          workspace.scrollTop = 0;
+        }
+        workspace.scrollLeft = 0;
       }
       // PDF 현재 페이지를 #bgCanvas에 HiDPI로 직접 렌더링
       async function renderPdfPageOnCanvas() {
@@ -1914,7 +1920,7 @@
       drawCanvas.addEventListener("pointerup", finishPointer);
       drawCanvas.addEventListener("pointercancel", finishPointer);
 
-      // 선택 모드 빈 공간 클릭 시 선택 해제
+      // 선택 모드 빈 공간 클릭 시 선택 해제 및 가운데 버튼 화면 이동
       workspace.addEventListener("pointerdown", (e) => {
         if (e.button === 1 && !isPanning) {
           e.preventDefault();
@@ -1924,43 +1930,74 @@
           panScrollLeft = workspace.scrollLeft;
           panScrollTop = workspace.scrollTop;
           updateCursor();
+          window.addEventListener("pointermove", onWorkspacePanMove);
+          window.addEventListener("pointerup", onWorkspacePanUp);
           return;
         }
-        if (e.target === workspace || e.target === stageOuter || e.target === docStage || e.target === notesLayer) {
-          if (state.selectedNoteId !== null || state.editingNoteId !== null) {
-            state.selectedNoteId = null;
-            state.editingNoteId = null;
-            renderNotes();
-            updateDeleteNoteButton();
-          }
+        if (state.tool === "select" && e.target === workspace) {
+          state.selectedNoteId = null;
+          state.editingNoteId = null;
+          renderNotes();
+          updateDeleteNoteButton();
         }
       });
 
-      window.addEventListener("pointermove", (e) => {
-        if (isPanning && e.target !== drawCanvas) {
-          workspace.scrollLeft = panScrollLeft - (e.clientX - panStartX);
-          workspace.scrollTop = panScrollTop - (e.clientY - panStartY);
-        }
-      });
+      function onWorkspacePanMove(e) {
+        if (!isPanning) return;
+        workspace.scrollLeft = panScrollLeft - (e.clientX - panStartX);
+        workspace.scrollTop = panScrollTop - (e.clientY - panStartY);
+      }
 
-      window.addEventListener("pointerup", (e) => {
-        if (isPanning && e.button === 1) {
-          isPanning = false;
-          updateCursor();
-        }
-      });
+      function onWorkspacePanUp() {
+        isPanning = false;
+        window.removeEventListener("pointermove", onWorkspacePanMove);
+        window.removeEventListener("pointerup", onWorkspacePanUp);
+        updateCursor();
+      }
 
-      // 통합 마우스 휠 스크롤
+      // 통합 마우스 휠 스크롤 (페이지 맨 위/아래 도달 시 이전/다음 페이지 자동 넘김, 350ms 쿨다운)
       function handleWheelScroll(e) {
         if (e.ctrlKey) return;
         e.preventDefault();
-        workspace.scrollTop += e.deltaY;
+
+        const isPdfMulti = state.docType === "pdf" && state.pdfDoc && state.totalPages >= 2;
+        const maxScrollTop = Math.max(0, workspace.scrollHeight - workspace.clientHeight);
+        const atTop = workspace.scrollTop <= 2;
+        const atBottom = workspace.scrollTop + workspace.clientHeight >= workspace.scrollHeight - 2;
+
+        if (isPdfMulti && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+          if (e.deltaY > 0 && atBottom && state.currentPage < state.totalPages) {
+            if (!wheelPageTurnLock) {
+              wheelPageTurnLock = true;
+              if (wheelPageTurnTimer) clearTimeout(wheelPageTurnTimer);
+              wheelPageTurnTimer = setTimeout(() => {
+                wheelPageTurnLock = false;
+              }, 350);
+              goToPdfPage(state.currentPage + 1, "top");
+            }
+            return;
+          }
+          if (e.deltaY < 0 && atTop && state.currentPage > 1) {
+            if (!wheelPageTurnLock) {
+              wheelPageTurnLock = true;
+              if (wheelPageTurnTimer) clearTimeout(wheelPageTurnTimer);
+              wheelPageTurnTimer = setTimeout(() => {
+                wheelPageTurnLock = false;
+              }, 350);
+              goToPdfPage(state.currentPage - 1, "bottom");
+            }
+            return;
+          }
+        }
+
+        workspace.scrollTop = Math.max(0, Math.min(maxScrollTop, workspace.scrollTop + e.deltaY));
         workspace.scrollLeft += e.deltaX;
       }
 
       drawCanvas.addEventListener("wheel", handleWheelScroll, { passive: false });
       docStage.addEventListener("wheel", handleWheelScroll, { passive: false });
       notesLayer.addEventListener("wheel", handleWheelScroll, { passive: false });
+      workspace.addEventListener("wheel", handleWheelScroll, { passive: false });
 
       // 파일 불러오기 (PDF / 이미지)
       function loadFile(file) {
