@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%EC%88%98%EB%8A%A5%EC%95%A0%20%ED%8C%90%EC%84%9C%22%2C%22short_name%22%3A%22%EC%88%98%EB%8A%A5%EC%95%A0%20%ED%8C%90%EC%84%9C%22%2C%22display%22%3A%22standalone%22%2C%22start_url%22%3A%22.%22%2C%22background_color%22%3A%22%23e5e7eb%22%2C%22theme_color%22%3A%22%232563eb%22%7D" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M16 48l6-16L44 10l10 10L32 42 16 48z' fill='%23fef08a' stroke='%23ffffff' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M16 48l6-16 10 10-16 6z' fill='%23fed7aa' stroke='%23111827' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M16 48l2.5-6.5 4 4L16 48z' fill='%23111827'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%232563eb'/%3E%3Cpath d='M42 138l18-46 62-62 28 28-62 62-46 18z' fill='%23fef08a' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M42 138l18-46 28 28-46 18z' fill='%23fed7aa' stroke='%23111827' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M42 138l7-18 11 11-18 7z' fill='%23111827'/%3E%3C/svg%3E" />
   <style>
@@ -37,7 +38,7 @@
       background: #e5e7eb;
     }
 
-    /* 상단 고정 툴바 */
+    /* 상단 고정 툴바 (반응형 줄바꿈) */
     #toolbar {
       flex-shrink: 0;
       display: flex;
@@ -449,31 +450,33 @@
           <option value="white">흰색</option>
           <option value="grid">모눈</option>
           <option value="lined">줄노트</option>
-          <option value="black">칠판</option>
+          <option value="black">검은 칠판</option>
         </select>
       </div>
 
-      <!-- 2. 선택 / 필기 / 지우개 / 도형 / 포스트잇 -->
+      <!-- 2. 선택 / 필기 / 자동 보정 / 지우개 / 도형 / 포스트잇 -->
       <div class="tool-group">
         <button id="toolSelect" class="btn" type="button" title="선택 및 포스트잇 이동 (V)">선택/이동 (V)</button>
         <button id="toolPen" class="btn active" type="button" title="일반 펜 (P)">일반 펜 (P)</button>
+        <button id="autoCorrectBtn" class="btn active" type="button" title="일반 펜 자동 도형·함수 보정 켜기/끄기">자동 보정 ON</button>
         <button id="toolHighlighter" class="btn" type="button" title="형광펜 (H)">형광펜 (H)</button>
         <button id="toolEraser" class="btn" type="button" title="부분 지우개 (E)">부분 지우개 (E)</button>
         <button id="toolLine" class="btn" type="button" title="직선 도형">직선</button>
         <button id="toolRect" class="btn" type="button" title="사각형 도형">사각형</button>
         <button id="toolCircle" class="btn" type="button" title="원 도형">원</button>
         <button id="toolArrow" class="btn" type="button" title="화살표 도형">화살표</button>
-        <button id="addNoteBtn" class="btn" type="button" title="무지 포스트잇 추가 (N)">포스트잇 추가 (N)</button>
+        <button id="addNoteBtn" class="btn" type="button" title="무지 포스트잇 추가 (N)">포스트잇 (N)</button>
       </div>
 
       <!-- 3. 공용 색상 팔레트 -->
       <div class="tool-group" title="공용 색상 팔레트 (펜·형광펜·도형·포스트잇 연동)">
         <button class="swatch active" type="button" data-color="#111827" style="background:#111827;" title="검정"></button>
+        <button class="swatch" type="button" data-color="#ffffff" style="background:#ffffff;" title="흰색"></button>
         <button class="swatch" type="button" data-color="#ef4444" style="background:#ef4444;" title="빨강"></button>
         <button class="swatch" type="button" data-color="#2563eb" style="background:#2563eb;" title="파랑"></button>
         <button class="swatch" type="button" data-color="#16a34a" style="background:#16a34a;" title="초록"></button>
-        <button class="swatch" type="button" data-color="#facc15" style="background:#facc15;" title="노랑"></button>
         <button class="swatch" type="button" data-color="#f97316" style="background:#f97316;" title="주황"></button>
+        <button class="swatch" type="button" data-color="#facc15" style="background:#facc15;" title="노랑"></button>
         <button class="swatch" type="button" data-color="#9333ea" style="background:#9333ea;" title="보라"></button>
         <input id="colorPicker" type="color" value="#111827" title="직접 색상 선택" />
       </div>
@@ -487,7 +490,7 @@
         </div>
       </div>
 
-      <!-- 5. 화면 / 작업 -->
+      <!-- 5. 배율 / 작업 -->
       <div class="tool-group">
         <button id="zoomOutBtn" class="btn" type="button" title="축소">−</button>
         <button id="zoomResetBtn" class="btn" type="button" title="100%로 초기화">100% (794px)</button>
@@ -509,7 +512,7 @@
       <button id="dismissPdfBarBtn" class="helper-link" type="button">닫기</button>
     </div>
 
-    <!-- 스크롤 가능한 작업 공간 -->
+    <!-- 스크롤 가능한 작업 공간 (6개 레이어 구조) -->
     <div id="workspace">
       <div id="stageOuter">
         <div id="docStage">
@@ -557,6 +560,7 @@
         circle: document.getElementById("toolCircle"),
         arrow: document.getElementById("toolArrow")
       };
+      const autoCorrectBtn = document.getElementById("autoCorrectBtn");
       const addNoteBtn = document.getElementById("addNoteBtn");
       const swatches = Array.from(document.querySelectorAll(".swatch"));
       const colorPicker = document.getElementById("colorPicker");
@@ -602,6 +606,7 @@
       // 앱 상태
       const state = {
         tool: "pen",            // 'select' | 'pen' | 'highlighter' | 'eraser' | 'line' | 'rect' | 'circle' | 'arrow'
+        autoCorrect: true,      // 일반 펜 자동 도형·함수 보정 여부
         color: "#111827",
         size: 4,
         bg: "white",            // 'white' | 'grid' | 'lined' | 'black'
@@ -665,13 +670,13 @@
 
         if (state.tool === "pen") {
           const tipColor = state.color === "#ffffff" ? "#cbd5e1" : state.color;
-          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-            <path d="M2 30 L5.5 21.5 L22.5 4.5 L27.5 9.5 L10.5 26.5 Z" fill="#fef08a" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
-            <path d="M20.5 6.5 L25.5 11.5 L28 9 L23 4 Z" fill="#f87171" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>
-            <path d="M2 30 L5.5 21.5 L10.5 26.5 Z" fill="#fed7aa" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>
-            <path d="M2 30 L4.1 25 L7 27.9 Z" fill="${tipColor}"/>
-          </svg>`;
-          const cur = `${buildCursorUrl(svg)} 2 30, crosshair`;
+          const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">'
+            + '<path d="M2 30 L5.5 21.5 L22.5 4.5 L27.5 9.5 L10.5 26.5 Z" fill="#fef08a" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>'
+            + '<path d="M20.5 6.5 L25.5 11.5 L28 9 L23 4 Z" fill="#f87171" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>'
+            + '<path d="M2 30 L5.5 21.5 L10.5 26.5 Z" fill="#fed7aa" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>'
+            + '<path d="M2 30 L4.1 25 L7 27.9 Z" fill="' + tipColor + '"/>'
+            + '</svg>';
+          const cur = buildCursorUrl(svg) + " 2 30, crosshair";
           drawCanvas.style.cursor = cur;
           docStage.style.cursor = cur;
           return;
@@ -679,28 +684,27 @@
 
         if (state.tool === "highlighter") {
           const tipColor = state.color === "#ffffff" ? "#e5e7eb" : state.color;
-          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-            <path d="M9 21 L21 9 L27 15 L15 27 Z" fill="${tipColor}" fill-opacity="0.82" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
-            <path d="M2 30 L9 21 L15 27 L8 30 Z" fill="${tipColor}" stroke="#111827" stroke-width="1.5" stroke-linejoin="round"/>
-            <path d="M21 9 L24 6 L30 12 L27 15 Z" fill="#374151" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>
-          </svg>`;
-          const cur = `${buildCursorUrl(svg)} 2 30, crosshair`;
+          const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">'
+            + '<path d="M9 21 L21 9 L27 15 L15 27 Z" fill="' + tipColor + '" fill-opacity="0.82" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>'
+            + '<path d="M2 30 L9 21 L15 27 L8 30 Z" fill="' + tipColor + '" stroke="#111827" stroke-width="1.5" stroke-linejoin="round"/>'
+            + '<path d="M21 9 L24 6 L30 12 L27 15 Z" fill="#374151" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>'
+            + '</svg>';
+          const cur = buildCursorUrl(svg) + " 2 30, crosshair";
           drawCanvas.style.cursor = cur;
           docStage.style.cursor = cur;
           return;
         }
 
         if (state.tool === "eraser") {
-          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
-            <circle cx="14" cy="14" r="10" fill="rgba(255,255,255,0.85)" stroke="#111827" stroke-width="1.8"/>
-          </svg>`;
-          const cur = `${buildCursorUrl(svg)} 14 14, cell`;
+          const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">'
+            + '<circle cx="14" cy="14" r="10" fill="rgba(255,255,255,0.85)" stroke="#111827" stroke-width="1.8"/>'
+            + '</svg>';
+          const cur = buildCursorUrl(svg) + " 14 14, cell";
           drawCanvas.style.cursor = cur;
           docStage.style.cursor = cur;
           return;
         }
 
-        // 도형 도구 커서
         drawCanvas.style.cursor = "crosshair";
         docStage.style.cursor = "crosshair";
       }
@@ -827,7 +831,10 @@
           ctx.fillStyle = item.color;
           ctx.lineWidth = item.size;
 
-          const { x1, y1, x2, y2 } = item;
+          const x1 = item.x1;
+          const y1 = item.y1;
+          const x2 = item.x2;
+          const y2 = item.y2;
 
           if (item.tool === "line") {
             ctx.beginPath();
@@ -902,11 +909,10 @@
           }
           ctx.stroke();
         }
-
         ctx.restore();
       }
 
-      // 필기/도형 캔버스 HiDPI 렌더링
+      // 필기 캔버스 HiDPI 렌더링
       function renderDrawCanvas() {
         const dpr = window.devicePixelRatio || 1;
         const pixelW = Math.round(state.logicalW * state.zoom);
@@ -972,7 +978,8 @@
           // 드래그 이동
           el.addEventListener("pointerdown", (e) => {
             if (state.tool !== "select" || spaceDown || e.button !== 0) return;
-            if (e.target === handle || state.editingNoteId === note.id) return;
+            if (e.target === handle) return;
+            if (state.editingNoteId === note.id) return;
 
             e.stopPropagation();
             selectNote(note.id);
@@ -1000,14 +1007,14 @@
             window.addEventListener("pointerup", onUp);
           });
 
-          // 더블클릭 시 직접 텍스트 편집
+          // 더블클릭 직접 편집
           el.addEventListener("dblclick", (e) => {
             if (state.tool !== "select" || spaceDown) return;
             e.stopPropagation();
             state.selectedNoteId = note.id;
             state.editingNoteId = note.id;
             renderNotes();
-            const activeTa = notesLayer.querySelector(`.sticky-note[data-id="${note.id}"] textarea`);
+            const activeTa = notesLayer.querySelector('.sticky-note[data-id="' + note.id + '"] textarea');
             if (activeTa) {
               activeTa.focus();
               activeTa.setSelectionRange(activeTa.value.length, activeTa.value.length);
@@ -1015,7 +1022,7 @@
             updateDeleteNoteButton();
           });
 
-          // 우측 하단 크기 조절
+          // 우측 하단 모서리 크기 조절
           handle.addEventListener("pointerdown", (e) => {
             if (state.tool !== "select" || spaceDown || e.button !== 0) return;
             e.stopPropagation();
@@ -1052,7 +1059,9 @@
 
       function selectNote(id) {
         state.selectedNoteId = id;
-        if (state.editingNoteId !== id) state.editingNoteId = null;
+        if (state.editingNoteId !== id) {
+          state.editingNoteId = null;
+        }
         renderNotes();
         updateDeleteNoteButton();
       }
@@ -1071,6 +1080,7 @@
         showToast("선택한 포스트잇을 삭제했습니다.");
       }
 
+      // 포스트잇 추가
       function addStickyNote() {
         setTool("select");
         const w = 180;
@@ -1092,16 +1102,19 @@
         state.editingNoteId = null;
         renderNotes();
         updateDeleteNoteButton();
-        showToast("포스트잇을 추가했습니다. 더블클릭하여 입력하세요.");
+        showToast("포스트잇을 추가했습니다. 더블클릭하여 글자를 입력할 수 있습니다.");
       }
 
       // 도구 전환
       function setTool(tool) {
         state.tool = tool;
-        if (tool !== "select") state.editingNoteId = null;
+        if (tool !== "select") {
+          state.editingNoteId = null;
+        }
         Object.keys(toolButtons).forEach((key) => {
           toolButtons[key].classList.toggle("active", key === tool);
         });
+
         drawCanvas.style.pointerEvents = (tool === "select" && !spaceDown && !isPanning) ? "none" : "auto";
         renderNotes();
         updateCursor();
@@ -1125,9 +1138,9 @@
         updateCursor();
       }
 
-      // 배율 적용 (6개 레이어 실제 픽셀 크기 & HiDPI 재렌더링)
-      function applyZoom(newZoom, reloadPdf = false) {
-        const clamped = Math.max(0.3, Math.min(3.5, newZoom));
+      // 배율 적용 (6개 레이어 동기화 + HiDPI 유지)
+      function applyZoom(newZoom, reloadPdf) {
+        const clamped = Math.max(0.3, Math.min(4.0, newZoom));
         state.zoom = clamped;
 
         const pixelW = Math.round(state.logicalW * clamped);
@@ -1148,7 +1161,7 @@
         drawCanvas.style.width = wPx;
         drawCanvas.style.height = hPx;
 
-        zoomResetBtn.textContent = `${Math.round(clamped * 100)}% (${pixelW}px)`;
+        zoomResetBtn.textContent = Math.round(clamped * 100) + "% (" + pixelW + "px)";
 
         renderBgCanvas();
         renderDrawCanvas();
@@ -1161,16 +1174,278 @@
 
       // 너비 맞춤
       function fitToWidth() {
-        const availW = Math.max(300, Math.min(workspace.clientWidth || window.innerWidth, window.innerWidth) - 48);
-        applyZoom(availW / state.logicalW, true);
+        const wsW = workspace.clientWidth || window.innerWidth;
+        const availW = Math.max(300, Math.min(wsW, window.innerWidth) - 44);
+        const rawZoom = availW / state.logicalW;
+        applyZoom(rawZoom, true);
       }
 
+      // 포인터 좌표를 논리 좌표로 변환
       function getLogicalPoint(e) {
         const rect = drawCanvas.getBoundingClientRect();
         return {
           x: (e.clientX - rect.left) / state.zoom,
           y: (e.clientY - rect.top) / state.zoom
         };
+      }
+
+      // 가우스 소거법으로 선형 연립방정식(Ax = b) 풀이
+      function solveLinearSystem(A, b) {
+        const n = b.length;
+        const M = A.map((row, i) => row.concat([b[i]]));
+
+        for (let col = 0; col < n; col++) {
+          let pivot = col;
+          for (let row = col + 1; row < n; row++) {
+            if (Math.abs(M[row][col]) > Math.abs(M[pivot][col])) {
+              pivot = row;
+            }
+          }
+          if (Math.abs(M[pivot][col]) < 1e-10) return null;
+          if (pivot !== col) {
+            const tmp = M[col];
+            M[col] = M[pivot];
+            M[pivot] = tmp;
+          }
+          const div = M[col][col];
+          for (let j = col; j <= n; j++) M[col][j] /= div;
+          for (let row = 0; row < n; row++) {
+            if (row === col) continue;
+            const factor = M[row][col];
+            for (let j = col; j <= n; j++) {
+              M[row][j] -= factor * M[col][j];
+            }
+          }
+        }
+        return M.map((row) => row[n]);
+      }
+
+      // 최소자승법(OLS) 다항식 회귀
+      function fitPolynomialOLS(xs, ys, degree) {
+        const m = degree + 1;
+        const n = xs.length;
+        if (n < m + 2) return null;
+
+        const A = [];
+        for (let r = 0; r < m; r++) {
+          A.push(new Array(m).fill(0));
+        }
+        const b = new Array(m).fill(0);
+
+        for (let i = 0; i < n; i++) {
+          const x = xs[i];
+          const y = ys[i];
+          const pows = new Array(2 * degree + 1).fill(1);
+          for (let p = 1; p <= 2 * degree; p++) pows[p] = pows[p - 1] * x;
+          for (let r = 0; r < m; r++) {
+            for (let c = 0; c < m; c++) {
+              A[r][c] += pows[r + c];
+            }
+            b[r] += pows[r] * y;
+          }
+        }
+
+        for (let r = 0; r < m; r++) A[r][r] += 1e-6;
+        return solveLinearSystem(A, b);
+      }
+
+      function evalPoly(coeffs, x) {
+        let sum = 0;
+        let p = 1;
+        for (let i = 0; i < coeffs.length; i++) {
+          sum += coeffs[i] * p;
+          p *= x;
+        }
+        return sum;
+      }
+
+      // 일반 펜 획 자동 도형·함수 인식 (안전하게 try/catch로 보호)
+      function recognizeStroke(rawItem) {
+        try {
+          const pts = rawItem && rawItem.points;
+          if (!pts || pts.length < 12) return null;
+
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+          }
+          const w = maxX - minX;
+          const h = maxY - minY;
+          const maxDim = Math.max(w, h);
+          if (w < 60 && h < 60) return null;
+
+          const first = pts[0];
+          const last = pts[pts.length - 1];
+          const seDist = Math.hypot(last.x - first.x, last.y - first.y);
+
+          // 1. 직선 인식
+          if (seDist >= 60) {
+            let maxDev = 0;
+            const dx = last.x - first.x;
+            const dy = last.y - first.y;
+            for (let i = 1; i < pts.length - 1; i++) {
+              const dev = Math.abs(dy * pts[i].x - dx * pts[i].y + last.x * first.y - last.y * first.x) / seDist;
+              if (dev > maxDev) maxDev = dev;
+            }
+            if (maxDev / seDist < 0.08) {
+              return {
+                label: "직선",
+                item: {
+                  tool: "line",
+                  color: rawItem.color,
+                  size: rawItem.size,
+                  x1: first.x,
+                  y1: first.y,
+                  x2: last.x,
+                  y2: last.y
+                }
+              };
+            }
+          }
+
+          // 2. 원 / 타원 인식
+          if (seDist < 0.30 * maxDim && w >= 40 && h >= 40) {
+            const cx = (minX + maxX) / 2;
+            const cy = (minY + maxY) / 2;
+            const rx = w / 2;
+            const ry = h / 2;
+            let errSum = 0;
+            for (let i = 0; i < pts.length; i++) {
+              const nx = (pts[i].x - cx) / rx;
+              const ny = (pts[i].y - cy) / ry;
+              errSum += Math.abs(Math.hypot(nx, ny) - 1);
+            }
+            if (errSum / pts.length < 0.22) {
+              const ratio = w / h;
+              const isCircle = ratio >= 0.78 && ratio <= 1.28;
+              const size = isCircle ? (w + h) / 2 : 0;
+              return {
+                label: isCircle ? "원" : "타원",
+                item: {
+                  tool: "circle",
+                  color: rawItem.color,
+                  size: rawItem.size,
+                  x1: isCircle ? cx - size / 2 : minX,
+                  y1: isCircle ? cy - size / 2 : minY,
+                  x2: isCircle ? cx + size / 2 : maxX,
+                  y2: isCircle ? cy + size / 2 : maxY
+                }
+              };
+            }
+          }
+
+          // 3. 다항함수 인식 (이차·삼차·사차)
+          if (w >= 60 && h >= 20) {
+            let monoInc = 0;
+            let monoDec = 0;
+            for (let i = 1; i < pts.length; i++) {
+              const dx = pts[i].x - pts[i - 1].x;
+              if (dx > 0.5) monoInc += dx;
+              else if (dx < -0.5) monoDec += -dx;
+            }
+            const totalX = monoInc + monoDec;
+            if (totalX > 0 && Math.max(monoInc, monoDec) / totalX > 0.82) {
+              const sorted = pts.slice().sort((a, b) => a.x - b.x);
+              const midX = (minX + maxX) / 2;
+              const halfX = Math.max(1, w / 2);
+
+              const win = Math.max(2, Math.floor(sorted.length / 18));
+              const smoothY = sorted.map((_, i) => {
+                let s = 0;
+                let c = 0;
+                for (let k = Math.max(0, i - win); k <= Math.min(sorted.length - 1, i + win); k++) {
+                  s += sorted[k].y;
+                  c++;
+                }
+                return s / c;
+              });
+
+              let dir = 0;
+              let turns = 0;
+              const minSwing = Math.max(4, h * 0.06);
+              let anchorY = smoothY[0];
+              for (let i = 1; i < smoothY.length; i++) {
+                const diff = smoothY[i] - anchorY;
+                if (dir === 0 && Math.abs(diff) > minSwing) {
+                  dir = diff > 0 ? 1 : -1;
+                  anchorY = smoothY[i];
+                } else if (dir === 1) {
+                  if (smoothY[i] > anchorY) anchorY = smoothY[i];
+                  else if (anchorY - smoothY[i] > minSwing) {
+                    turns++;
+                    dir = -1;
+                    anchorY = smoothY[i];
+                  }
+                } else if (dir === -1) {
+                  if (smoothY[i] < anchorY) anchorY = smoothY[i];
+                  else if (smoothY[i] - anchorY > minSwing) {
+                    turns++;
+                    dir = 1;
+                    anchorY = smoothY[i];
+                  }
+                }
+              }
+
+              let degree = 0;
+              let label = "";
+              if (turns === 1) {
+                degree = 2;
+                label = "이차함수";
+              } else if (turns === 2) {
+                degree = 3;
+                label = "삼차함수";
+              } else if (turns === 3) {
+                degree = 4;
+                label = "사차함수";
+              } else if (turns === 0 && h >= 40) {
+                degree = 3;
+                label = "삼차함수";
+              }
+
+              if (degree > 0) {
+                const xs = sorted.map((p) => (p.x - midX) / halfX);
+                const ys = sorted.map((p) => p.y);
+                const coeffs = fitPolynomialOLS(xs, ys, degree);
+                if (coeffs) {
+                  let mse = 0;
+                  for (let i = 0; i < xs.length; i++) {
+                    const err = ys[i] - evalPoly(coeffs, xs[i]);
+                    mse += err * err;
+                  }
+                  const rmse = Math.sqrt(mse / xs.length);
+                  const normRmse = rmse / Math.max(h, 40);
+
+                  if (normRmse < 0.085) {
+                    const smoothPts = [];
+                    const steps = 80;
+                    for (let i = 0; i <= steps; i++) {
+                      const t = i / steps;
+                      const xVal = minX + t * w;
+                      const nx = (xVal - midX) / halfX;
+                      smoothPts.push({ x: xVal, y: evalPoly(coeffs, nx) });
+                    }
+                    return {
+                      label,
+                      item: {
+                        tool: "pen",
+                        color: rawItem.color,
+                        size: rawItem.size,
+                        points: smoothPts
+                      }
+                    };
+                  }
+                }
+              }
+            }
+          }
+        } catch (err) {
+          console.error("자동 인식 오류:", err);
+        }
+        return null;
       }
 
       // 필기 / 도형 / 화면 이동(Space+드래그, 가운데 버튼)
@@ -1246,8 +1521,18 @@
         if (!isDrawing) return;
         isDrawing = false;
         if (currentItem) {
-          state.items.push(currentItem);
+          const raw = currentItem;
           currentItem = null;
+          state.items.push(raw);
+
+          if (state.autoCorrect && raw.tool === "pen") {
+            const recognized = recognizeStroke(raw);
+            if (recognized) {
+              pushUndo();
+              state.items[state.items.length - 1] = recognized.item;
+              showToast("자동 보정: " + recognized.label);
+            }
+          }
         }
         try {
           if (e && e.pointerId !== undefined) drawCanvas.releasePointerCapture(e.pointerId);
@@ -1258,7 +1543,7 @@
       drawCanvas.addEventListener("pointerup", finishPointer);
       drawCanvas.addEventListener("pointercancel", finishPointer);
 
-      // 선택 모드에서 빈 공간 클릭 시 선택 해제
+      // 선택 모드 빈 공간 클릭 시 선택 해제
       workspace.addEventListener("pointerdown", (e) => {
         if (e.button === 1 && !isPanning) {
           e.preventDefault();
@@ -1294,7 +1579,7 @@
         }
       });
 
-      // 모든 도구 모드에서 통합 마우스 휠 스크롤
+      // 통합 마우스 휠 스크롤
       function handleWheelScroll(e) {
         if (e.ctrlKey) return;
         e.preventDefault();
@@ -1342,7 +1627,7 @@
           workspace.scrollTop = 0;
           workspace.scrollLeft = 0;
           fitToWidth();
-          showToast(`불러오기 완료: ${name}`);
+          showToast("불러오기 완료: " + name);
           return;
         }
 
@@ -1363,7 +1648,7 @@
             workspace.scrollTop = 0;
             workspace.scrollLeft = 0;
             fitToWidth();
-            showToast(`불러오기 완료: ${name}`);
+            showToast("불러오기 완료: " + name);
           };
           img.onerror = () => showToast("이미지를 불러오지 못했습니다.");
           img.src = ev.target.result;
@@ -1393,11 +1678,12 @@
       docStage.addEventListener("dragover", handleDragOver);
       docStage.addEventListener("drop", handleDrop);
 
-      // PNG 저장 (배경/이미지 + 포스트잇 + 필기·도형)
+      // PNG 저장
       function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
         const paragraphs = String(text || "").split("\n");
         let curY = y;
-        for (const para of paragraphs) {
+        for (let p = 0; p < paragraphs.length; p++) {
+          const para = paragraphs[p];
           let line = "";
           for (let i = 0; i < para.length; i++) {
             const test = line + para[i];
@@ -1442,7 +1728,7 @@
         showToast("PNG 이미지로 저장했습니다.");
       }
 
-      // 이벤트 연결
+      // 컨트롤 이벤트 연결
       bgSelect.addEventListener("change", () => {
         state.bg = bgSelect.value;
         renderBgCanvas();
@@ -1451,6 +1737,14 @@
       Object.keys(toolButtons).forEach((key) => {
         toolButtons[key].addEventListener("click", () => setTool(key));
       });
+
+      autoCorrectBtn.addEventListener("click", () => {
+        state.autoCorrect = !state.autoCorrect;
+        autoCorrectBtn.classList.toggle("active", state.autoCorrect);
+        autoCorrectBtn.textContent = state.autoCorrect ? "자동 보정 ON" : "자동 보정 OFF";
+        showToast(state.autoCorrect ? "자동 도형·함수 보정을 켰습니다." : "자동 도형·함수 보정을 껐습니다.");
+      });
+
       addNoteBtn.addEventListener("click", addStickyNote);
 
       swatches.forEach((sw) => {
