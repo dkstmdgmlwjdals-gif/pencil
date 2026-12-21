@@ -602,9 +602,9 @@
         <input id="fileInput" class="sr-file-input" type="file" accept=".pdf,image/*,application/pdf" />
         <select id="bgSelect" class="control-select" title="배경 선택">
           <option value="white">흰색</option>
+          <option value="black">검정</option>
+          <option value="green">초록칠판</option>
           <option value="grid">모눈</option>
-          <option value="lined">줄노트</option>
-          <option value="black">검은 칠판</option>
         </select>
       </div>
 
@@ -1153,15 +1153,15 @@
         bgCtx.scale(state.zoom, state.zoom);
         bgCtx.clearRect(0, 0, state.logicalW, state.logicalH);
 
-        if (state.docType === "image" && state.loadedImage) {
-          bgCtx.fillStyle = "#ffffff";
+        state.bg === "black"
+        if (state.bg === "black") {
+          bgCtx.fillStyle = "#1f2937";
           bgCtx.fillRect(0, 0, state.logicalW, state.logicalH);
-          bgCtx.drawImage(state.loadedImage, 0, 0, state.logicalW, state.logicalH);
           return;
         }
 
-        if (state.bg === "black") {
-          bgCtx.fillStyle = "#1f2937";
+        if (state.bg === "green") {
+          bgCtx.fillStyle = "#14532d";
           bgCtx.fillRect(0, 0, state.logicalW, state.logicalH);
           return;
         }
@@ -1194,6 +1194,31 @@
           }
           bgCtx.stroke();
         }
+      }
+
+      // 부드러운 손글씨 렌더링 (중점 기반 2차 곡선 보간)
+      function drawSmoothStroke(ctx, pts, lineWidth) {
+        if (!pts || pts.length === 0) return;
+
+        if (pts.length === 1) {
+          ctx.beginPath();
+          ctx.arc(pts[0].x, pts[0].y, lineWidth * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+
+        for (let i = 1; i < pts.length - 1; i++) {
+          const midX = (pts[i].x + pts[i + 1].x) * 0.5;
+          const midY = (pts[i].y + pts[i + 1].y) * 0.5;
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+        }
+
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last.x, last.y);
+        ctx.stroke();
       }
 
       // 개별 필기/도형 항목 그리기
@@ -1274,18 +1299,7 @@
           ctx.lineWidth = item.size;
         }
 
-        if (pts.length === 1) {
-          ctx.beginPath();
-          ctx.arc(pts[0].x, pts[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.moveTo(pts[0].x, pts[0].y);
-          for (let i = 1; i < pts.length; i++) {
-            ctx.lineTo(pts[i].x, pts[i].y);
-          }
-          ctx.stroke();
-        }
+        drawSmoothStroke(ctx, pts, ctx.lineWidth);
         ctx.restore();
       }
 
@@ -1636,28 +1650,28 @@
         return sum;
       }
 
+      // 문제지 글씨 보호용 자동 보정 게이트 (작은 글씨·기호 오인식 억제)
+      function shouldAutoCorrectStroke(pts, minSpan = 120, minPoints = 24) {
+        if (!state.autoCorrect || !Array.isArray(pts) || pts.length < minPoints) {
+          return false;
+        }
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          if (p.x < minX) minX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y > maxY) maxY = p.y;
+        }
+        const diag = Math.hypot(maxX - minX, maxY - minY);
+        return diag >= minSpan;
+      }
+
       // 일반 펜 획 자동 도형·함수 인식 (안전하게 try/catch로 보호)
       function recognizeStroke(rawItem) {
         try {
           const pts = rawItem && rawItem.points;
-          if (!pts || pts.length < 12) return null;
-
-          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-          for (let i = 0; i < pts.length; i++) {
-            const p = pts[i];
-            if (p.x < minX) minX = p.x;
-            if (p.x > maxX) maxX = p.x;
-            if (p.y < minY) minY = p.y;
-            if (p.y > maxY) maxY = p.y;
-          }
-          const w = maxX - minX;
-          const h = maxY - minY;
-          const maxDim = Math.max(w, h);
-          if (w < 60 && h < 60) return null;
-
-          const first = pts[0];
-          const last = pts[pts.length - 1];
-          const seDist = Math.hypot(last.x - first.x, last.y - first.y);
+          if (!shouldAutoCorrectStroke(pts, 120, 24)) return null;
 
           // 1. 직선 인식
           if (seDist >= 60) {
