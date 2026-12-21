@@ -699,75 +699,75 @@
 
   <!-- 전체 지우기 3선택 모달 -->
   <div id="clearModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
-    <div class="modal-card">
-      <div id="clearModalTitle" class="modal-title">전체 지우기</div>
-      <div class="modal-desc">지울 대상을 선택해 주세요.</div>
-      <div class="modal-actions">
-        <button id="clearStrokesOnlyBtn" class="btn" type="button">필기·도형만 지우기</button>
-        <button id="clearNotesOnlyBtn" class="btn" type="button">포스트잇만 지우기</button>
-        <button id="clearBothBtn" class="btn danger" type="button">모두 지우기</button>
-        <button id="cancelClearBtn" class="btn" type="button">취소</button>
-      </div>
-    </div>
-  </div>
+      // 배율 적용 (6개 레이어 동기화 + 원본 비율 aspect-ratio 고정 + HiDPI 유지)
+      function syncCanvasAspect(logicalW, logicalH, cssW) {
+        const ratio = logicalH / Math.max(1, logicalW);
+        const cssH = Math.round(cssW * ratio);
+        const aspect = logicalW + " / " + logicalH;
+        const wPx = cssW + "px";
+        const hPx = cssH + "px";
 
-  <!-- 토스트 알림 -->
-  <div id="toast" role="status" aria-live="polite"></div>
+        stageOuter.style.width = wPx;
+        stageOuter.style.height = hPx;
+        docStage.style.width = wPx;
+        docStage.style.height = hPx;
+        docStage.style.aspectRatio = aspect;
 
-  <script>
-    (function () {
-      "use strict";
+        bgCanvas.style.width = wPx;
+        bgCanvas.style.height = hPx;
+        bgCanvas.style.aspectRatio = aspect;
 
-      // DOM 요소 참조
-      const appContainer = document.getElementById("appContainer");
-      const fileInput = document.getElementById("fileInput");
-      const bgSelect = document.getElementById("bgSelect");
-      const toolButtons = {
-        select: document.getElementById("toolSelect"),
-        pen: document.getElementById("toolPen"),
-        highlighter: document.getElementById("toolHighlighter"),
-        eraser: document.getElementById("toolEraser"),
-        line: document.getElementById("toolLine"),
-        rect: document.getElementById("toolRect"),
-        circle: document.getElementById("toolCircle"),
-        arrow: document.getElementById("toolArrow")
-      };
-      const autoCorrectBtn = document.getElementById("autoCorrectBtn");
-      const addNoteBtn = document.getElementById("addNoteBtn");
-      const swatches = Array.from(document.querySelectorAll(".swatch"));
-      const colorPicker = document.getElementById("colorPicker");
-      const sizeSlider = document.getElementById("sizeSlider");
-      const sizeBadge = document.getElementById("sizeBadge");
-      const zoomOutBtn = document.getElementById("zoomOutBtn");
-      const zoomResetBtn = document.getElementById("zoomResetBtn");
-      const zoomInBtn = document.getElementById("zoomInBtn");
-      const fitWidthBtn = document.getElementById("fitWidthBtn");
-      const fullscreenBtn = document.getElementById("fullscreenBtn");
-      const undoBtn = document.getElementById("undoBtn");
-      const redoBtn = document.getElementById("redoBtn");
-      const deleteNoteBtn = document.getElementById("deleteNoteBtn");
-      const clearAllBtn = document.getElementById("clearAllBtn");
-      const savePngBtn = document.getElementById("savePngBtn");
+        pdfFrame.style.width = wPx;
+        pdfFrame.style.height = hPx;
 
-      const pdfNavGroup = document.getElementById("pdfNavGroup");
-      const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
-      const prevPageBtn = document.getElementById("prevPageBtn");
-      const nextPageBtn = document.getElementById("nextPageBtn");
-      const pageInput = document.getElementById("pageInput");
-      const pageTotalLabel = document.getElementById("pageTotalLabel");
+        notesLayer.style.width = wPx;
+        notesLayer.style.height = hPx;
 
-      const thumbSidebar = document.getElementById("thumbSidebar");
-      const thumbList = document.getElementById("thumbList");
-      const thumbFooter = document.getElementById("thumbFooter");
+        drawCanvas.style.width = wPx;
+        drawCanvas.style.height = hPx;
+        drawCanvas.style.aspectRatio = aspect;
 
-      const pdfHelperBar = document.getElementById("pdfHelperBar");
-      const openPdfNewTabLink = document.getElementById("openPdfNewTabLink");
-      const dismissPdfBarBtn = document.getElementById("dismissPdfBarBtn");
+        return { pixelW: cssW, pixelH: cssH };
+      }
 
-      // PDF.js 워커 경로 설정
-      if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      function applyZoom(newZoom, reloadPdf) {
+        const clamped = Math.max(0.3, Math.min(3.5, newZoom));
+        state.zoom = clamped;
+
+        const cssW = Math.round(state.logicalW * clamped);
+        const { pixelW } = syncCanvasAspect(state.logicalW, state.logicalH, cssW);
+
+        zoomResetBtn.textContent = Math.round(clamped * 100) + "% (" + pixelW + "px)";
+
+        renderBgCanvas();
+        renderDrawCanvas();
+        renderNotes();
+
+        if (reloadPdf && state.docType === "pdf" && !state.pdfDoc && state.currentPdfUrl) {
+          pdfFrame.src = state.currentPdfUrl + "#view=FitH&toolbar=0&navpanes=0";
+        }
+      }
+
+      // 너비 맞춤
+      function fitToWidth() {
+        const wsW = workspace.clientWidth || window.innerWidth;
+        const availW = Math.max(300, Math.min(wsW, window.innerWidth) - 44);
+        const rawZoom = availW / Math.max(1, state.logicalW);
+        applyZoom(rawZoom, true);
+      }
+
+      // 포인터 좌표를 논리 좌표로 변환 (단일화된 getAccurateCanvasPoint - X, Y 독립 비율로 눌림/밀림 완전 방지)
+      function getAccurateCanvasPoint(e) {
+        const rect = drawCanvas.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? state.logicalW / rect.width : 1;
+        const scaleY = rect.height > 0 ? state.logicalH / rect.height : 1;
+        return {
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
+        };
+      }
+      function getCanvasPoint(e) {
+        return getAccurateCanvasPoint(e);
       }
 
       const workspace = document.getElementById("workspace");
@@ -1635,6 +1635,20 @@
             }
             b[r] += pows[r] * y;
           }
+        }
+        return solveLinearSystem(A, b);
+      }
+
+      function evalPoly(coeffs, x) {
+        let sum = 0;
+        let p = 1;
+        for (let i = 0; i < coeffs.length; i++) {
+          sum += coeffs[i] * p;
+          p *= x;
+        }
+        return sum;
+      }
+
       // 문제지 글씨 보호용 자동 보정 게이트 (와콤 작은 글씨·기호 오인식 억제)
       function shouldAutoCorrectStroke(pts, minSpan = 140, minPoints = 28) {
         if (!state.autoCorrect || !Array.isArray(pts) || pts.length < minPoints) {
