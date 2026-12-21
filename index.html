@@ -14,19 +14,20 @@
     .brand { font-size: 13px; font-weight: 800; color: #1d4ed8; padding-right: 4px; user-select: none; }
     .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-right: 8px; border-right: 1px solid #e5e7eb; }
     .tool-group:last-child { border-right: none; padding-right: 0; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 8px; font-size: 12px; font-weight: 600; color: #1f2937; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 8px; font-size: 12px; font-weight: 600; color: #1f2937; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; cursor: pointer; white-space: nowrap; user-select: none; }
     .btn:hover:not(:disabled) { background: #e5e7eb; }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .btn.primary, .btn.active { background: #2563eb; color: #fff; border-color: #1d4ed8; }
     .btn.danger { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+    .size-preset { min-width: 26px; height: 26px; padding: 0 5px; font-size: 11px; }
     select.control-select { height: 30px; padding: 0 6px; font-size: 12px; font-weight: 600; border: 1px solid #d1d5db; border-radius: 6px; background: #f9fafb; }
     .sr-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; }
     .swatch.active { border-color: #2563eb; box-shadow: 0 0 0 2px #bfdbfe; }
-    #colorPicker { width: 26px; height: 26px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+    #colorPicker { width: 26px; height: 26px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
     .size-wrap { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
-    #sizeSlider { width: 68px; }
-    #sizeBadge { min-width: 24px; text-align: center; padding: 2px 4px; font-size: 11px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 4px; }
+    #sizeSlider { width: 72px; cursor: pointer; }
+    #sizeBadge { min-width: 24px; text-align: center; padding: 2px 4px; font-size: 11px; font-weight: 700; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 4px; }
     #pdfNavGroup { display: none; align-items: center; gap: 4px; }
     #pdfNavGroup.visible { display: flex; }
     #pageInput { width: 44px; height: 30px; text-align: center; font-size: 12px; font-weight: 700; border: 1px solid #d1d5db; border-radius: 6px; }
@@ -42,15 +43,17 @@
     .thumb-badge { position: absolute; top: 6px; left: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(17,24,39,0.85); color: #fff; font-size: 11px; font-weight: 700; }
     #thumbFooter { height: 30px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #e5e7eb; background: #1f2937; }
     #workspace { flex: 1; min-width: 0; overflow: auto; padding: 20px; position: relative; }
+    #workspace.drag-over { outline: 3px dashed #2563eb; outline-offset: -8px; background: #dbeafe; }
     #stageOuter { margin: 0 auto; position: relative; }
     #docStage { position: relative; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,0.12); overflow: hidden; }
     #bgCanvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; touch-action: none; }
-    #notesLayer { position: absolute; inset: 0; z-index: 2; }
-    #drawCanvas { position: absolute; inset: 0; z-index: 3; touch-action: none; }
-    .sticky-note { position: absolute; overflow: hidden; }
+    #drawCanvas { position: absolute; inset: 0; z-index: 2; touch-action: none; }
+    #notesLayer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+    .sticky-note { position: absolute; overflow: hidden; pointer-events: none; }
+    .sticky-note.interactive { pointer-events: auto; cursor: move; }
     .sticky-note.selected { outline: 2px solid #2563eb; }
-    .sticky-note textarea { width: 100%; height: 100%; padding: 8px; border: none; outline: none; resize: none; background: transparent; pointer-events: none; }
-    .sticky-note.editing textarea { pointer-events: auto; }
+    .sticky-note textarea { width: 100%; height: 100%; padding: 8px; border: none; outline: none; resize: none; background: transparent; pointer-events: none; font-family: inherit; line-height: 1.45; }
+    .sticky-note.editing textarea { pointer-events: auto; cursor: text; user-select: text; }
     .note-resize-handle { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; display: none; background: linear-gradient(135deg, transparent 50%, #2563eb 50%); }
     .sticky-note.selected .note-resize-handle { display: block; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,0.45); display: none; align-items: center; justify-content: center; z-index: 1000; }
@@ -109,6 +112,11 @@
           <span>굵기</span>
           <input id="sizeSlider" type="range" min="1" max="40" value="4" />
           <span id="sizeBadge">4</span>
+          <button class="btn size-preset" type="button" data-size="1">1</button>
+          <button class="btn size-preset" type="button" data-size="2">2</button>
+          <button class="btn size-preset active" type="button" data-size="4">4</button>
+          <button class="btn size-preset" type="button" data-size="6">6</button>
+          <button class="btn size-preset" type="button" data-size="10">10</button>
         </div>
       </div>
       <div class="tool-group">
@@ -133,8 +141,8 @@
         <div id="stageOuter">
           <div id="docStage">
             <canvas id="bgCanvas"></canvas>
-            <div id="notesLayer"></div>
             <canvas id="drawCanvas"></canvas>
+            <div id="notesLayer"></div>
           </div>
         </div>
       </div>
@@ -171,6 +179,7 @@
       const autoCorrectBtn = document.getElementById("autoCorrectBtn");
       const addNoteBtn = document.getElementById("addNoteBtn");
       const swatches = Array.from(document.querySelectorAll(".swatch"));
+      const sizePresets = Array.from(document.querySelectorAll(".size-preset"));
       const colorPicker = document.getElementById("colorPicker");
       const sizeSlider = document.getElementById("sizeSlider");
       const sizeBadge = document.getElementById("sizeBadge");
@@ -219,6 +228,13 @@
         toastEl.classList.add("show");
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+      function setSize(val) {
+        const s = Math.max(1, Math.min(40, parseInt(val, 10) || 4));
+        state.size = s;
+        sizeSlider.value = String(s);
+        sizeBadge.textContent = String(s);
+        sizePresets.forEach((b) => b.classList.toggle("active", Number(b.dataset.size) === s));
       }
       function cloneItems(arr) {
         return arr.map((it) => SHAPE_TOOLS.has(it.tool)
@@ -322,6 +338,11 @@
         bgCanvas.width = Math.max(1, Math.round(state.logicalW * state.zoom * dpr));
         bgCanvas.height = Math.max(1, Math.round(state.logicalH * state.zoom * dpr));
         bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0); bgCtx.scale(state.zoom, state.zoom);
+        if (state.docType === "image" && state.loadedImage) {
+          bgCtx.clearRect(0, 0, state.logicalW, state.logicalH);
+          bgCtx.drawImage(state.loadedImage, 0, 0, state.logicalW, state.logicalH);
+          return;
+        }
         bgCtx.fillStyle = state.bg === "black" ? "#1f2937" : state.bg === "green" ? "#14532d" : "#ffffff";
         bgCtx.fillRect(0, 0, state.logicalW, state.logicalH);
         if (state.bg === "grid") {
@@ -381,34 +402,65 @@
         const selMode = state.tool === "select" && !spaceDown && !isPanning;
         state.notes.forEach((n) => {
           const el = document.createElement("div");
-          el.className = "sticky-note" + (n.id === state.selectedNoteId ? " selected" : "") + (n.id === state.editingNoteId ? " editing" : "");
-          el.style.cssText = `left:${Math.round(n.x*state.zoom)}px;top:${Math.round(n.y*state.zoom)}px;width:${Math.round(n.w*state.zoom)}px;height:${Math.round(n.h*state.zoom)}px;background:${n.color};pointer-events:${selMode?"auto":"none"};`;
+          el.className = "sticky-note"
+            + (selMode ? " interactive" : "")
+            + (n.id === state.selectedNoteId ? " selected" : "")
+            + (n.id === state.editingNoteId ? " editing" : "");
+          el.style.left = Math.round(n.x * state.zoom) + "px";
+          el.style.top = Math.round(n.y * state.zoom) + "px";
+          el.style.width = Math.round(n.w * state.zoom) + "px";
+          el.style.height = Math.round(n.h * state.zoom) + "px";
+          el.style.backgroundColor = n.color;
+
           const ta = document.createElement("textarea");
-          ta.value = n.text; ta.style.fontSize = Math.max(10, Math.round(16 * state.zoom)) + "px";
+          ta.value = n.text;
+          ta.style.fontSize = Math.max(10, Math.round(16 * state.zoom)) + "px";
           ta.style.color = isDarkColor(n.color) ? "#fff" : "#111827";
           ta.addEventListener("input", () => { n.text = ta.value; });
-          const handle = document.createElement("div"); handle.className = "note-resize-handle";
+
+          const handle = document.createElement("div");
+          handle.className = "note-resize-handle";
+
           el.addEventListener("pointerdown", (e) => {
             if (!selMode || e.button !== 0 || e.target === handle || state.editingNoteId === n.id) return;
-            e.stopPropagation(); state.selectedNoteId = n.id; state.editingNoteId = null; renderNotes(); updateDeleteNoteButton();
+            e.stopPropagation();
+            state.selectedNoteId = n.id; state.editingNoteId = null; renderNotes(); updateDeleteNoteButton();
             const sx = e.clientX, sy = e.clientY, ox = n.x, oy = n.y;
-            const onMove = (ev) => { n.x = Math.max(0, Math.min(state.logicalW - n.w, ox + (ev.clientX - sx)/state.zoom)); n.y = Math.max(0, Math.min(state.logicalH - n.h, oy + (ev.clientY - sy)/state.zoom)); el.style.left = Math.round(n.x*state.zoom)+"px"; el.style.top = Math.round(n.y*state.zoom)+"px"; };
+            const onMove = (ev) => {
+              n.x = Math.max(0, Math.min(state.logicalW - n.w, ox + (ev.clientX - sx) / state.zoom));
+              n.y = Math.max(0, Math.min(state.logicalH - n.h, oy + (ev.clientY - sy) / state.zoom));
+              const cur = notesLayer.querySelector('.sticky-note[data-id="' + n.id + '"]');
+              if (cur) { cur.style.left = Math.round(n.x * state.zoom) + "px"; cur.style.top = Math.round(n.y * state.zoom) + "px"; }
+            };
             const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
             window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
           });
+
           el.addEventListener("dblclick", (e) => {
-            if (!selMode) return; e.stopPropagation(); state.selectedNoteId = n.id; state.editingNoteId = n.id; renderNotes();
-            const t = notesLayer.querySelectorAll(".sticky-note textarea")[state.notes.findIndex(x=>x.id===n.id)];
-            if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+            if (!selMode) return;
+            e.stopPropagation();
+            state.selectedNoteId = n.id; state.editingNoteId = n.id; renderNotes();
+            const activeTa = notesLayer.querySelector('.sticky-note[data-id="' + n.id + '"] textarea');
+            if (activeTa) { activeTa.focus(); activeTa.setSelectionRange(activeTa.value.length, activeTa.value.length); }
           });
+
           handle.addEventListener("pointerdown", (e) => {
-            if (!selMode || e.button !== 0) return; e.stopPropagation();
+            if (!selMode || e.button !== 0) return;
+            e.stopPropagation();
             const sx = e.clientX, sy = e.clientY, ow = n.w, oh = n.h;
-            const onMove = (ev) => { n.w = Math.max(60, Math.min(state.logicalW - n.x, ow + (ev.clientX - sx)/state.zoom)); n.h = Math.max(40, Math.min(state.logicalH - n.y, oh + (ev.clientY - sy)/state.zoom)); el.style.width = Math.round(n.w*state.zoom)+"px"; el.style.height = Math.round(n.h*state.zoom)+"px"; };
+            const onMove = (ev) => {
+              n.w = Math.max(60, Math.min(state.logicalW - n.x, ow + (ev.clientX - sx) / state.zoom));
+              n.h = Math.max(40, Math.min(state.logicalH - n.y, oh + (ev.clientY - sy) / state.zoom));
+              const cur = notesLayer.querySelector('.sticky-note[data-id="' + n.id + '"]');
+              if (cur) { cur.style.width = Math.round(n.w * state.zoom) + "px"; cur.style.height = Math.round(n.h * state.zoom) + "px"; }
+            };
             const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
             window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
           });
-          el.append(ta, handle); notesLayer.appendChild(el);
+
+          el.dataset.id = String(n.id);
+          el.append(ta, handle);
+          notesLayer.appendChild(el);
         });
       }
       function applyZoom(z) {
@@ -449,6 +501,39 @@
         }
         return null;
       }
+      async function loadFile(file) {
+        if (!file) return;
+        const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+        const isImg = (file.type && file.type.startsWith("image/")) || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(file.name || "");
+        if (!isPdf && !isImg) { showToast("PDF 또는 이미지 파일만 열 수 있습니다."); return; }
+
+        if (isPdf) {
+          if (!window.pdfjsLib) { showToast("PDF.js를 불러오지 못했습니다."); return; }
+          try {
+            const buf = new Uint8Array(await file.arrayBuffer());
+            const doc = await window.pdfjsLib.getDocument({ data: buf.slice(), disableWorker: true, isEvalSupported: false }).promise;
+            state.docType = "pdf"; state.loadedImage = null; state.pdfDoc = doc; state.totalPages = doc.numPages; state.currentPage = 1; state.pageStates = {};
+            loadPageState(1);
+            const vp = (await doc.getPage(1)).getViewport({ scale: 1 });
+            state.logicalW = Math.max(1, Math.round(vp.width)); state.logicalH = Math.max(1, Math.round(vp.height));
+            sidebarCollapsed = false; bgSelect.disabled = true; updatePdfNavUI(); fitToWidth(); buildThumbnails();
+            showToast(`${file.name} (${doc.numPages}쪽)`);
+          } catch (err) {
+            showToast("PDF를 읽지 못했습니다: " + (err && err.message ? err.message : "파일 확인"));
+          }
+        } else {
+          const img = new Image();
+          img.onload = () => {
+            state.docType = "image"; state.loadedImage = img; state.pdfDoc = null; state.pageStates = {};
+            state.logicalW = img.naturalWidth || DEFAULT_W; state.logicalH = img.naturalHeight || DEFAULT_H;
+            bgSelect.disabled = false; updatePdfNavUI(); fitToWidth();
+            showToast("불러오기 완료: " + file.name);
+          };
+          img.onerror = () => showToast("이미지를 불러오지 못했습니다.");
+          img.src = URL.createObjectURL(file);
+        }
+      }
+
       drawCanvas.addEventListener("pointerdown", (e) => {
         if (spaceDown || e.button === 1) { e.preventDefault(); isPanning = true; panX = e.clientX; panY = e.clientY; panSL = workspace.scrollLeft; panST = workspace.scrollTop; drawCanvas.setPointerCapture(e.pointerId); return; }
         if (state.tool === "select" || e.button !== 0) return;
@@ -481,6 +566,34 @@
       }
       drawCanvas.addEventListener("pointerup", finishPtr);
       drawCanvas.addEventListener("pointercancel", finishPtr);
+
+      // 선택 모드에서 빈 공간 클릭 시 포스트잇 선택 해제
+      workspace.addEventListener("pointerdown", (e) => {
+        if (state.tool === "select" && e.target === workspace) {
+          state.selectedNoteId = null; state.editingNoteId = null; renderNotes(); updateDeleteNoteButton();
+        }
+      });
+
+      // 드래그 앤 드롭 파일 열기
+      function onDragOver(e) {
+        e.preventDefault();
+        workspace.classList.add("drag-over");
+      }
+      function onDragLeave(e) {
+        if (e.target === workspace) workspace.classList.remove("drag-over");
+      }
+      function onDrop(e) {
+        e.preventDefault();
+        workspace.classList.remove("drag-over");
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) loadFile(f);
+      }
+      [workspace, docStage, drawCanvas, notesLayer].forEach((el) => {
+        el.addEventListener("dragover", onDragOver);
+        el.addEventListener("dragleave", onDragLeave);
+        el.addEventListener("drop", onDrop);
+      });
+
       workspace.addEventListener("wheel", (e) => {
         if (e.ctrlKey) return; e.preventDefault();
         const multi = state.docType === "pdf" && state.pdfDoc && state.totalPages >= 2;
@@ -492,6 +605,7 @@
         workspace.scrollTop = Math.max(0, Math.min(Math.max(0, workspace.scrollHeight - workspace.clientHeight), workspace.scrollTop + e.deltaY));
         workspace.scrollLeft += e.deltaX;
       }, { passive: false });
+
       function setTool(t) {
         state.tool = t; state.editingNoteId = null;
         Object.keys(toolButtons).forEach((k) => toolButtons[k].classList.toggle("active", k === t));
@@ -500,10 +614,25 @@
       }
       Object.keys(toolButtons).forEach((k) => toolButtons[k].addEventListener("click", () => setTool(k)));
       autoCorrectBtn.addEventListener("click", () => { state.autoCorrect = !state.autoCorrect; autoCorrectBtn.classList.toggle("active", state.autoCorrect); autoCorrectBtn.textContent = state.autoCorrect ? "자동 보정 ON" : "자동 보정 OFF"; });
-      addNoteBtn.addEventListener("click", () => { setTool("select"); const n = { id: state.noteSeq++, x: 40, y: 40, w: 180, h: 110, color: state.color, text: "" }; state.notes.push(n); state.selectedNoteId = n.id; renderNotes(); updateDeleteNoteButton(); });
+      addNoteBtn.addEventListener("click", () => {
+        setTool("select");
+        const w = 180, h = 110;
+        const cx = (workspace.scrollLeft + workspace.clientWidth / 2) / state.zoom - w / 2;
+        const cy = (workspace.scrollTop + workspace.clientHeight / 2) / state.zoom - h / 2;
+        const n = {
+          id: state.noteSeq++,
+          x: Math.max(10, Math.min(state.logicalW - w - 10, Math.round(cx))),
+          y: Math.max(10, Math.min(state.logicalH - h - 10, Math.round(cy))),
+          w, h, color: state.color === "#111827" ? "#fef08a" : state.color, text: ""
+        };
+        state.notes.push(n); state.selectedNoteId = n.id; state.editingNoteId = null;
+        renderNotes(); updateDeleteNoteButton();
+        showToast("포스트잇 추가됨 (더블클릭해서 글자 입력)");
+      });
       swatches.forEach((sw) => sw.addEventListener("click", () => { state.color = sw.dataset.color; colorPicker.value = state.color; swatches.forEach((x) => x.classList.toggle("active", x === sw)); if (state.selectedNoteId !== null) { const n = state.notes.find((x) => x.id === state.selectedNoteId); if (n) { n.color = state.color; renderNotes(); } } }));
       colorPicker.addEventListener("input", () => { state.color = colorPicker.value; });
-      sizeSlider.addEventListener("input", () => { state.size = Number(sizeSlider.value); sizeBadge.textContent = String(state.size); });
+      sizeSlider.addEventListener("input", () => setSize(sizeSlider.value));
+      sizePresets.forEach((btn) => btn.addEventListener("click", () => setSize(btn.dataset.size)));
       zoomOutBtn.addEventListener("click", () => applyZoom(state.zoom - 0.1));
       zoomResetBtn.addEventListener("click", () => applyZoom(1.0));
       zoomInBtn.addEventListener("click", () => applyZoom(state.zoom + 0.1));
@@ -526,34 +655,20 @@
         const ctx = out.getContext("2d"); ctx.drawImage(bgCanvas, 0, 0, state.logicalW, state.logicalH); ctx.drawImage(drawCanvas, 0, 0, state.logicalW, state.logicalH);
         const a = document.createElement("a"); a.download = "수능애_판서.png"; a.href = out.toDataURL("image/png"); a.click();
       });
-      fileInput.addEventListener("change", async (e) => {
+      fileInput.addEventListener("change", (e) => {
         const file = e.target.files && e.target.files[0]; e.target.value = "";
-        if (!file) return;
-        if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
-          if (!window.pdfjsLib) { showToast("PDF.js를 불러오지 못했습니다."); return; }
-          const buf = new Uint8Array(await file.arrayBuffer());
-          const doc = await window.pdfjsLib.getDocument({ data: buf.slice(), disableWorker: true, isEvalSupported: false }).promise;
-          state.docType = "pdf"; state.pdfDoc = doc; state.totalPages = doc.numPages; state.currentPage = 1; state.pageStates = {};
-          loadPageState(1);
-          const vp = (await doc.getPage(1)).getViewport({ scale: 1 });
-          state.logicalW = Math.max(1, Math.round(vp.width)); state.logicalH = Math.max(1, Math.round(vp.height));
-          sidebarCollapsed = false; bgSelect.disabled = true; updatePdfNavUI(); fitToWidth(); buildThumbnails();
-          showToast(`${file.name} (${doc.numPages}쪽)`);
-        } else {
-          const img = new Image();
-          img.onload = () => { state.docType = "image"; state.pdfDoc = null; state.logicalW = img.naturalWidth || DEFAULT_W; state.logicalH = img.naturalHeight || DEFAULT_H; bgSelect.disabled = false; updatePdfNavUI(); fitToWidth(); };
-          img.src = URL.createObjectURL(file);
-        }
+        if (file) loadFile(file);
       });
       window.addEventListener("keydown", (e) => {
         if (/INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
-        if (e.code === "Space") { e.preventDefault(); spaceDown = true; drawCanvas.style.pointerEvents = "auto"; }
+        if (e.code === "Space") { e.preventDefault(); spaceDown = true; drawCanvas.style.pointerEvents = "auto"; renderNotes(); }
         else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
         else if (e.key.toLowerCase() === "v") setTool("select");
         else if (e.key.toLowerCase() === "p") setTool("pen");
         else if (e.key.toLowerCase() === "e") setTool("eraser");
+        else if (e.key.toLowerCase() === "n") addNoteBtn.click();
       });
-      window.addEventListener("keyup", (e) => { if (e.code === "Space") { spaceDown = false; isPanning = false; drawCanvas.style.pointerEvents = state.tool === "select" ? "none" : "auto"; } });
+      window.addEventListener("keyup", (e) => { if (e.code === "Space") { spaceDown = false; isPanning = false; drawCanvas.style.pointerEvents = state.tool === "select" ? "none" : "auto"; renderNotes(); } });
       setTool("pen"); updateHistoryButtons(); fitToWidth();
     })();
   </script>
