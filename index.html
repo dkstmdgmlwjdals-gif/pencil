@@ -2,368 +2,560 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>수능애 판서</title>
+  <meta name="theme-color" content="#2563eb" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" onerror="(function(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';document.head.appendChild(s);})();"></script>
   <style>
-    * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; background: #eef1f5; font-family: "Malgun Gothic", sans-serif; overflow: hidden; }
-    .app { display: flex; flex-direction: column; height: 100%; }
-    .toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 8px 10px; background: #fff; border-bottom: 1px solid #d5dbe3; }
-    .toolbar button, .toolbar select, .toolbar input { height: 32px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font-size: 13px; }
-    .toolbar button.primary { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
-    .main { display: flex; flex: 1; min-height: 0; }
-    .sidebar { width: 180px; background: #26292e; color: #fff; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
-    .sidebar.hidden { display: none; }
-    .thumb { position: relative; background: #fff; border-radius: 4px; overflow: hidden; cursor: pointer; border: 3px solid transparent; min-height: 110px; }
-    .thumb.active { border-color: #22c55e; }
-    .thumb canvas { width: 100%; height: auto; display: block; }
-    .thumb span { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,0.75); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
-    .workspace { flex: 1; overflow: auto; padding: 20px; display: flex; justify-content: center; align-items: flex-start; touch-action: none; }
-    .stage { position: relative; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.12); transform-origin: top center; }
-    .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-    #bgCanvas { z-index: 1; }
-    #drawCanvas { z-index: 2; }
-    .status { font-size: 12px; color: #475569; margin-left: auto; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif; background: #e5e7eb; color: #111827; }
+    #appContainer { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+    #toolbar { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; background: #fff; border-bottom: 1px solid #d1d5db; z-index: 100; }
+    .brand { font-size: 13px; font-weight: 800; color: #1d4ed8; padding-right: 4px; user-select: none; }
+    .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-right: 8px; border-right: 1px solid #e5e7eb; }
+    .tool-group:last-child { border-right: none; padding-right: 0; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 8px; font-size: 12px; font-weight: 600; color: #1f2937; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+    .btn:hover:not(:disabled) { background: #e5e7eb; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.primary, .btn.active { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+    .btn.danger { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+    select.control-select { height: 30px; padding: 0 6px; font-size: 12px; font-weight: 600; border: 1px solid #d1d5db; border-radius: 6px; background: #f9fafb; }
+    .sr-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; }
+    .swatch.active { border-color: #2563eb; box-shadow: 0 0 0 2px #bfdbfe; }
+    #colorPicker { width: 26px; height: 26px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+    .size-wrap { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+    #sizeSlider { width: 68px; }
+    #sizeBadge { min-width: 24px; text-align: center; padding: 2px 4px; font-size: 11px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 4px; }
+    #pdfNavGroup { display: none; align-items: center; gap: 4px; }
+    #pdfNavGroup.visible { display: flex; }
+    #pageInput { width: 44px; height: 30px; text-align: center; font-size: 12px; font-weight: 700; border: 1px solid #d1d5db; border-radius: 6px; }
+    #pageTotalLabel { font-size: 12px; font-weight: 600; }
+    #mainArea { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+    #thumbSidebar { width: 180px; flex-shrink: 0; display: none; flex-direction: column; background: #2b2b2b; border-right: 1px solid #1f2937; }
+    #thumbSidebar.visible { display: flex; }
+    #thumbSidebar.collapsed { display: none; }
+    #thumbList { flex: 1; overflow-y: auto; padding: 6px 0; }
+    .thumb-item { position: relative; background: #fff; margin: 6px 8px; min-height: 110px; border: 2px solid transparent; border-radius: 4px; padding: 2px; cursor: pointer; overflow: hidden; }
+    .thumb-item.active { border: 3px solid #22c55e; }
+    .thumb-item canvas { display: block; width: 100%; height: auto; background: #fff; }
+    .thumb-badge { position: absolute; top: 6px; left: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(17,24,39,0.85); color: #fff; font-size: 11px; font-weight: 700; }
+    #thumbFooter { height: 30px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #e5e7eb; background: #1f2937; }
+    #workspace { flex: 1; min-width: 0; overflow: auto; padding: 20px; position: relative; }
+    #stageOuter { margin: 0 auto; position: relative; }
+    #docStage { position: relative; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,0.12); overflow: hidden; }
+    #bgCanvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; touch-action: none; }
+    #notesLayer { position: absolute; inset: 0; z-index: 2; }
+    #drawCanvas { position: absolute; inset: 0; z-index: 3; touch-action: none; }
+    .sticky-note { position: absolute; overflow: hidden; }
+    .sticky-note.selected { outline: 2px solid #2563eb; }
+    .sticky-note textarea { width: 100%; height: 100%; padding: 8px; border: none; outline: none; resize: none; background: transparent; pointer-events: none; }
+    .sticky-note.editing textarea { pointer-events: auto; }
+    .note-resize-handle { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; display: none; background: linear-gradient(135deg, transparent 50%, #2563eb 50%); }
+    .sticky-note.selected .note-resize-handle { display: block; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,0.45); display: none; align-items: center; justify-content: center; z-index: 1000; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 92%; max-width: 340px; background: #fff; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: rgba(17,24,39,0.92); color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 1200; }
+    #toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="toolbar">
-      <button id="openBtn" class="primary">PDF 열기</button>
-      <input id="fileInput" type="file" accept="application/pdf" hidden />
-      <button id="toggleSidebarBtn">목록 접기</button>
-      <button id="prevBtn">이전</button>
-      <span id="pageInfo">0 / 0</span>
-      <button id="nextBtn">다음</button>
-      <select id="bgSelect">
-        <option value="#ffffff">흰색</option>
-        <option value="#111827">검정</option>
-        <option value="#1f4d3a">초록칠판</option>
-      </select>
-      <button id="penBtn">펜</button>
-      <button id="eraserBtn">지우개</button>
-      <input id="sizeInput" type="number" min="1" max="30" value="3" style="width:64px" />
-      <button id="undoBtn">실행 취소</button>
-      <button id="clearBtn">현재 쪽 지우기</button>
-      <button id="savePngBtn">PNG 저장</button>
-      <span id="statusText" class="status">PDF를 선택하세요.</span>
+  <div id="appContainer">
+    <div id="toolbar">
+      <div class="tool-group">
+        <span class="brand">수능애 판서</span>
+        <label class="btn primary" for="fileInput">파일 열기</label>
+        <input id="fileInput" class="sr-file-input" type="file" accept=".pdf,image/*,application/pdf" />
+        <select id="bgSelect" class="control-select">
+          <option value="white">흰색</option>
+          <option value="black">검정</option>
+          <option value="green">초록칠판</option>
+          <option value="grid">모눈</option>
+        </select>
+      </div>
+      <div class="tool-group" id="pdfNavGroup">
+        <button id="toggleSidebarBtn" class="btn active" type="button">목록 접기</button>
+        <button id="prevPageBtn" class="btn" type="button">이전</button>
+        <input id="pageInput" type="number" min="1" value="1" />
+        <span id="pageTotalLabel">/ 1</span>
+        <button id="nextPageBtn" class="btn" type="button">다음</button>
+      </div>
+      <div class="tool-group">
+        <button id="toolSelect" class="btn" type="button">선택/이동 (V)</button>
+        <button id="toolPen" class="btn active" type="button">일반 펜 (P)</button>
+        <button id="autoCorrectBtn" class="btn" type="button">자동 보정 OFF</button>
+        <button id="toolHighlighter" class="btn" type="button">형광펜 (H)</button>
+        <button id="toolEraser" class="btn" type="button">부분 지우개 (E)</button>
+        <button id="toolLine" class="btn" type="button">직선</button>
+        <button id="toolRect" class="btn" type="button">사각형</button>
+        <button id="toolCircle" class="btn" type="button">원</button>
+        <button id="toolArrow" class="btn" type="button">화살표</button>
+        <button id="addNoteBtn" class="btn" type="button">포스트잇 (N)</button>
+      </div>
+      <div class="tool-group">
+        <button class="swatch active" type="button" data-color="#111827" style="background:#111827;"></button>
+        <button class="swatch" type="button" data-color="#ffffff" style="background:#ffffff;"></button>
+        <button class="swatch" type="button" data-color="#ef4444" style="background:#ef4444;"></button>
+        <button class="swatch" type="button" data-color="#2563eb" style="background:#2563eb;"></button>
+        <button class="swatch" type="button" data-color="#16a34a" style="background:#16a34a;"></button>
+        <button class="swatch" type="button" data-color="#f97316" style="background:#f97316;"></button>
+        <button class="swatch" type="button" data-color="#facc15" style="background:#facc15;"></button>
+        <button class="swatch" type="button" data-color="#9333ea" style="background:#9333ea;"></button>
+        <input id="colorPicker" type="color" value="#111827" />
+      </div>
+      <div class="tool-group">
+        <div class="size-wrap">
+          <span>굵기</span>
+          <input id="sizeSlider" type="range" min="1" max="40" value="4" />
+          <span id="sizeBadge">4</span>
+        </div>
+      </div>
+      <div class="tool-group">
+        <button id="zoomOutBtn" class="btn" type="button">−</button>
+        <button id="zoomResetBtn" class="btn" type="button">100% (794px)</button>
+        <button id="zoomInBtn" class="btn" type="button">+</button>
+        <button id="fitWidthBtn" class="btn" type="button">너비 맞춤</button>
+        <button id="fullscreenBtn" class="btn" type="button">전체 화면</button>
+        <button id="undoBtn" class="btn" type="button" disabled>실행 취소</button>
+        <button id="redoBtn" class="btn" type="button" disabled>다시 실행</button>
+        <button id="deleteNoteBtn" class="btn danger" type="button" disabled>포스트잇 삭제</button>
+        <button id="clearAllBtn" class="btn danger" type="button">전체 지우기</button>
+        <button id="savePngBtn" class="btn primary" type="button">PNG 저장</button>
+      </div>
     </div>
-    <div class="main">
-      <aside id="sidebar" class="sidebar"></aside>
-      <div id="workspace" class="workspace">
-        <div id="stage" class="stage" style="width:900px;height:1270px;">
-          <canvas id="bgCanvas"></canvas>
-          <canvas id="drawCanvas"></canvas>
+    <div id="mainArea">
+      <aside id="thumbSidebar">
+        <div id="thumbList"></div>
+        <div id="thumbFooter">1 / 1 Page</div>
+      </aside>
+      <div id="workspace">
+        <div id="stageOuter">
+          <div id="docStage">
+            <canvas id="bgCanvas"></canvas>
+            <div id="notesLayer"></div>
+            <canvas id="drawCanvas"></canvas>
+          </div>
         </div>
       </div>
     </div>
   </div>
-
+  <div id="clearModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="font-size:15px;font-weight:700;">전체 지우기</div>
+      <button id="clearStrokesOnlyBtn" class="btn" type="button">필기·도형만 지우기</button>
+      <button id="clearNotesOnlyBtn" class="btn" type="button">포스트잇만 지우기</button>
+      <button id="clearBothBtn" class="btn danger" type="button">모두 지우기</button>
+      <button id="cancelClearBtn" class="btn" type="button">취소</button>
+    </div>
+  </div>
+  <div id="toast"></div>
   <script>
-    const PDF_CDNS = [
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
-      "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"
-    ];
+    (function () {
+      "use strict";
+      const DEFAULT_W = 794, DEFAULT_H = 1123;
+      const SHAPE_TOOLS = new Set(["line", "rect", "circle", "arrow"]);
+      const appContainer = document.getElementById("appContainer");
+      const fileInput = document.getElementById("fileInput");
+      const bgSelect = document.getElementById("bgSelect");
+      const toolButtons = {
+        select: document.getElementById("toolSelect"),
+        pen: document.getElementById("toolPen"),
+        highlighter: document.getElementById("toolHighlighter"),
+        eraser: document.getElementById("toolEraser"),
+        line: document.getElementById("toolLine"),
+        rect: document.getElementById("toolRect"),
+        circle: document.getElementById("toolCircle"),
+        arrow: document.getElementById("toolArrow")
+      };
+      const autoCorrectBtn = document.getElementById("autoCorrectBtn");
+      const addNoteBtn = document.getElementById("addNoteBtn");
+      const swatches = Array.from(document.querySelectorAll(".swatch"));
+      const colorPicker = document.getElementById("colorPicker");
+      const sizeSlider = document.getElementById("sizeSlider");
+      const sizeBadge = document.getElementById("sizeBadge");
+      const zoomOutBtn = document.getElementById("zoomOutBtn");
+      const zoomResetBtn = document.getElementById("zoomResetBtn");
+      const zoomInBtn = document.getElementById("zoomInBtn");
+      const fitWidthBtn = document.getElementById("fitWidthBtn");
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+      const undoBtn = document.getElementById("undoBtn");
+      const redoBtn = document.getElementById("redoBtn");
+      const deleteNoteBtn = document.getElementById("deleteNoteBtn");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+      const savePngBtn = document.getElementById("savePngBtn");
+      const pdfNavGroup = document.getElementById("pdfNavGroup");
+      const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
+      const prevPageBtn = document.getElementById("prevPageBtn");
+      const nextPageBtn = document.getElementById("nextPageBtn");
+      const pageInput = document.getElementById("pageInput");
+      const pageTotalLabel = document.getElementById("pageTotalLabel");
+      const thumbSidebar = document.getElementById("thumbSidebar");
+      const thumbList = document.getElementById("thumbList");
+      const thumbFooter = document.getElementById("thumbFooter");
+      const workspace = document.getElementById("workspace");
+      const stageOuter = document.getElementById("stageOuter");
+      const docStage = document.getElementById("docStage");
+      const bgCanvas = document.getElementById("bgCanvas");
+      const bgCtx = bgCanvas.getContext("2d");
+      const notesLayer = document.getElementById("notesLayer");
+      const drawCanvas = document.getElementById("drawCanvas");
+      const drawCtx = drawCanvas.getContext("2d");
+      const clearModal = document.getElementById("clearModal");
+      const toastEl = document.getElementById("toast");
 
-    const state = {
-      pdfDoc: null,
-      pageCount: 0,
-      currentPage: 1,
-      baseWidth: 900,
-      baseHeight: 1270,
-      tool: "pen",
-      color: "#ea580c",
-      size: 3,
-      strokesByPage: new Map(),
-      activeStroke: null,
-      wheelLock: false,
-      renderToken: 0
-    };
+      const state = {
+        tool: "pen", autoCorrect: false, color: "#111827", size: 4, bg: "white",
+        docType: "blank", loadedImage: null, pdfDoc: null, currentPage: 1, totalPages: 1,
+        pageStates: {}, logicalW: DEFAULT_W, logicalH: DEFAULT_H, zoom: 1.0,
+        items: [], undoStack: [], redoStack: [], notes: [], selectedNoteId: null, editingNoteId: null, noteSeq: 1
+      };
+      let pdfRenderTask = null, thumbRenderSeq = 0, sidebarCollapsed = false, isDrawing = false, currentItem = null;
+      let spaceDown = false, isPanning = false, panX = 0, panY = 0, panSL = 0, panST = 0;
+      let toastTimer = null, wheelLock = false, wheelTimer = null;
 
-    const el = {
-      openBtn: document.getElementById("openBtn"),
-      fileInput: document.getElementById("fileInput"),
-      toggleSidebarBtn: document.getElementById("toggleSidebarBtn"),
-      sidebar: document.getElementById("sidebar"),
-      prevBtn: document.getElementById("prevBtn"),
-      nextBtn: document.getElementById("nextBtn"),
-      pageInfo: document.getElementById("pageInfo"),
-      bgSelect: document.getElementById("bgSelect"),
-      penBtn: document.getElementById("penBtn"),
-      eraserBtn: document.getElementById("eraserBtn"),
-      sizeInput: document.getElementById("sizeInput"),
-      undoBtn: document.getElementById("undoBtn"),
-      clearBtn: document.getElementById("clearBtn"),
-      savePngBtn: document.getElementById("savePngBtn"),
-      statusText: document.getElementById("statusText"),
-      workspace: document.getElementById("workspace"),
-      stage: document.getElementById("stage"),
-      bgCanvas: document.getElementById("bgCanvas"),
-      drawCanvas: document.getElementById("drawCanvas")
-    };
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+      function cloneItems(arr) {
+        return arr.map((it) => SHAPE_TOOLS.has(it.tool)
+          ? { tool: it.tool, color: it.color, size: it.size, x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2 }
+          : { tool: it.tool, color: it.color, size: it.size, points: it.points.map((p) => ({ x: p.x, y: p.y })) });
+      }
+      function cloneNotes(arr) { return arr.map((n) => ({ ...n })); }
+      function updateHistoryButtons() { undoBtn.disabled = !state.undoStack.length; redoBtn.disabled = !state.redoStack.length; }
+      function pushUndo() { state.undoStack.push(cloneItems(state.items)); if (state.undoStack.length > 100) state.undoStack.shift(); state.redoStack = []; updateHistoryButtons(); }
+      function undo() { if (!state.undoStack.length) return; state.redoStack.push(cloneItems(state.items)); state.items = state.undoStack.pop(); renderDrawCanvas(); updateHistoryButtons(); }
+      function redo() { if (!state.redoStack.length) return; state.undoStack.push(cloneItems(state.items)); state.items = state.redoStack.pop(); renderDrawCanvas(); updateHistoryButtons(); }
+      function updateDeleteNoteButton() { deleteNoteBtn.disabled = state.selectedNoteId === null; }
 
-    function loadScript(src) {
-      return new Promise((resolve, reject) => {
-        const s = document.createElement("script");
-        s.src = src;
-        s.onload = () => resolve(true);
-        s.onerror = () => reject(new Error("로드 실패: " + src));
-        document.head.appendChild(s);
-      });
-    }
-
-    async function ensurePdfJs() {
-      if (window.pdfjsLib) return window.pdfjsLib;
-      for (const url of PDF_CDNS) {
+      function saveCurrentPageState() {
+        if (state.docType !== "pdf") return;
+        state.pageStates[state.currentPage] = {
+          items: cloneItems(state.items), undoStack: state.undoStack.map(cloneItems),
+          redoStack: state.redoStack.map(cloneItems), notes: cloneNotes(state.notes), noteSeq: state.noteSeq
+        };
+      }
+      function loadPageState(p) {
+        const s = state.pageStates[p];
+        state.items = s ? cloneItems(s.items) : [];
+        state.undoStack = s ? s.undoStack.map(cloneItems) : [];
+        state.redoStack = s ? s.redoStack.map(cloneItems) : [];
+        state.notes = s ? cloneNotes(s.notes) : [];
+        state.noteSeq = s ? (s.noteSeq || 1) : 1;
+        state.selectedNoteId = null; state.editingNoteId = null;
+        updateHistoryButtons(); updateDeleteNoteButton();
+      }
+      function updatePdfNavUI() {
+        const ok = state.docType === "pdf" && !!state.pdfDoc;
+        pdfNavGroup.classList.toggle("visible", ok);
+        thumbSidebar.classList.toggle("visible", ok);
+        thumbSidebar.classList.toggle("collapsed", !ok || sidebarCollapsed);
+        toggleSidebarBtn.textContent = sidebarCollapsed ? "목록 펼치기" : "목록 접기";
+        if (!ok) return;
+        pageInput.value = String(state.currentPage);
+        pageInput.max = String(state.totalPages);
+        pageTotalLabel.textContent = "/ " + state.totalPages;
+        thumbFooter.textContent = state.currentPage + " / " + state.totalPages + " Page";
+        prevPageBtn.disabled = state.currentPage <= 1;
+        nextPageBtn.disabled = state.currentPage >= state.totalPages;
+        thumbList.querySelectorAll(".thumb-item").forEach((el) => {
+          const act = Number(el.dataset.page) === state.currentPage;
+          el.classList.toggle("active", act);
+          if (act) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        });
+      }
+      async function buildThumbnails() {
+        const seq = ++thumbRenderSeq;
+        thumbList.innerHTML = "";
+        if (!state.pdfDoc) return;
+        for (let p = 1; p <= state.totalPages; p++) {
+          const item = document.createElement("div");
+          item.className = "thumb-item" + (p === state.currentPage ? " active" : "");
+          item.dataset.page = String(p);
+          const badge = document.createElement("span"); badge.className = "thumb-badge"; badge.textContent = String(p);
+          const canvas = document.createElement("canvas"); canvas.width = 150; canvas.height = 200;
+          item.append(canvas, badge);
+          item.addEventListener("click", () => goToPdfPage(p, "top"));
+          thumbList.appendChild(item);
+          try {
+            const page = await state.pdfDoc.getPage(p);
+            if (seq !== thumbRenderSeq) return;
+            const vp = page.getViewport({ scale: 150 / Math.max(1, page.getViewport({ scale: 1 }).width) });
+            canvas.width = Math.max(1, Math.round(vp.width)); canvas.height = Math.max(1, Math.round(vp.height));
+            const tCtx = canvas.getContext("2d"); tCtx.fillStyle = "#fff"; tCtx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: tCtx, viewport: vp }).promise;
+          } catch (_) {}
+        }
+      }
+      async function goToPdfPage(p, scrollTo) {
+        if (state.docType !== "pdf" || !state.pdfDoc) return;
+        const target = Math.max(1, Math.min(state.totalPages, parseInt(p, 10) || 1));
+        if (target === state.currentPage) { updatePdfNavUI(); return; }
+        saveCurrentPageState(); state.currentPage = target; loadPageState(target);
+        const page = await state.pdfDoc.getPage(target);
+        const vp = page.getViewport({ scale: 1 });
+        state.logicalW = Math.max(1, Math.round(vp.width)); state.logicalH = Math.max(1, Math.round(vp.height));
+        updatePdfNavUI(); fitToWidth();
+        workspace.scrollTop = scrollTo === "bottom" ? Math.max(0, workspace.scrollHeight - workspace.clientHeight) : 0;
+        workspace.scrollLeft = 0;
+      }
+      async function renderPdfPageOnCanvas() {
+        if (!state.pdfDoc) return;
+        const dpr = window.devicePixelRatio || 1;
+        bgCanvas.width = Math.max(1, Math.round(state.logicalW * state.zoom * dpr));
+        bgCanvas.height = Math.max(1, Math.round(state.logicalH * state.zoom * dpr));
+        bgCtx.setTransform(1, 0, 0, 1, 0, 0); bgCtx.fillStyle = "#fff"; bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+        if (pdfRenderTask && pdfRenderTask.cancel) { try { pdfRenderTask.cancel(); } catch (_) {} pdfRenderTask = null; }
         try {
-          await loadScript(url);
-          if (window.pdfjsLib) return window.pdfjsLib;
-        } catch (_) {}
+          const page = await state.pdfDoc.getPage(state.currentPage);
+          pdfRenderTask = page.render({ canvasContext: bgCtx, viewport: page.getViewport({ scale: state.zoom * dpr }) });
+          await pdfRenderTask.promise; pdfRenderTask = null;
+        } catch (e) { if (e && e.name !== "RenderingCancelledException") showToast("PDF 렌더링 오류"); }
       }
-      throw new Error("PDF.js CDN을 불러오지 못했습니다.");
-    }
-
-    function getPageStrokes(pageNum) {
-      if (!state.strokesByPage.has(pageNum)) state.strokesByPage.set(pageNum, []);
-      return state.strokesByPage.get(pageNum);
-    }
-
-    function syncStageSize(w, h) {
-      state.baseWidth = w;
-      state.baseHeight = h;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      el.stage.style.width = w + "px";
-      el.stage.style.height = h + "px";
-      el.stage.style.aspectRatio = `${w} / ${h}`;
-
-      for (const c of [el.bgCanvas, el.drawCanvas]) {
-        c.width = Math.round(w * dpr);
-        c.height = Math.round(h * dpr);
-        const ctx = c.getContext("2d");
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      function renderBgCanvas() {
+        if (state.docType === "pdf" && state.pdfDoc) { renderPdfPageOnCanvas(); return; }
+        const dpr = window.devicePixelRatio || 1;
+        bgCanvas.width = Math.max(1, Math.round(state.logicalW * state.zoom * dpr));
+        bgCanvas.height = Math.max(1, Math.round(state.logicalH * state.zoom * dpr));
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0); bgCtx.scale(state.zoom, state.zoom);
+        bgCtx.fillStyle = state.bg === "black" ? "#1f2937" : state.bg === "green" ? "#14532d" : "#ffffff";
+        bgCtx.fillRect(0, 0, state.logicalW, state.logicalH);
+        if (state.bg === "grid") {
+          bgCtx.strokeStyle = "#e5e7eb"; bgCtx.lineWidth = 1; bgCtx.beginPath();
+          for (let x = 0; x <= state.logicalW; x += 28) { bgCtx.moveTo(x, 0); bgCtx.lineTo(x, state.logicalH); }
+          for (let y = 0; y <= state.logicalH; y += 28) { bgCtx.moveTo(0, y); bgCtx.lineTo(state.logicalW, y); }
+          bgCtx.stroke();
+        }
       }
-    }
-
-    function drawSmoothStroke(ctx, stroke) {
-      const pts = stroke.points;
-      if (!pts || pts.length === 0) return;
-      ctx.save();
-      ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
-      ctx.strokeStyle = stroke.color;
-      ctx.lineWidth = stroke.size;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      if (pts.length === 1) {
-        ctx.beginPath();
-        ctx.arc(pts[0].x, pts[0].y, stroke.size * 0.5, 0, Math.PI * 2);
-        ctx.fillStyle = stroke.tool === "eraser" ? "rgba(0,0,0,1)" : stroke.color;
-        ctx.fill();
-        ctx.restore();
-        return;
+      function drawSmoothStroke(ctx, pts, lineWidth) {
+        if (!pts || !pts.length) return;
+        if (pts.length === 1) { ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, lineWidth * 0.5, 0, Math.PI * 2); ctx.fill(); return; }
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length - 1; i++) {
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) * 0.5, (pts[i].y + pts[i + 1].y) * 0.5);
+        }
+        ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y); ctx.stroke();
       }
-
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length - 1; i++) {
-        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
-        const my = (pts[i].y + pts[i + 1].y) * 0.5;
-        ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      function drawItem(ctx, it) {
+        if (!it) return;
+        ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+        if (SHAPE_TOOLS.has(it.tool)) {
+          ctx.strokeStyle = it.color; ctx.lineWidth = it.size;
+          if (it.tool === "line") { ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke(); }
+          else if (it.tool === "rect") { ctx.strokeRect(Math.min(it.x1, it.x2), Math.min(it.y1, it.y2), Math.abs(it.x2 - it.x1), Math.abs(it.y2 - it.y1)); }
+          else if (it.tool === "circle") { ctx.beginPath(); ctx.ellipse((it.x1 + it.x2) / 2, (it.y1 + it.y2) / 2, Math.max(0.5, Math.abs(it.x2 - it.x1) / 2), Math.max(0.5, Math.abs(it.y2 - it.y1) / 2), 0, 0, Math.PI * 2); ctx.stroke(); }
+          else if (it.tool === "arrow") {
+            const a = Math.atan2(it.y2 - it.y1, it.x2 - it.x1), h = Math.max(10, it.size * 3.5);
+            ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2);
+            ctx.moveTo(it.x2, it.y2); ctx.lineTo(it.x2 - h * Math.cos(a - Math.PI / 6), it.y2 - h * Math.sin(a - Math.PI / 6));
+            ctx.moveTo(it.x2, it.y2); ctx.lineTo(it.x2 - h * Math.cos(a + Math.PI / 6), it.y2 - h * Math.sin(a + Math.PI / 6));
+            ctx.stroke();
+          }
+          ctx.restore(); return;
+        }
+        if (it.tool === "eraser") { ctx.globalCompositeOperation = "destination-out"; ctx.strokeStyle = "#000"; ctx.fillStyle = "#000"; ctx.lineWidth = it.size * 2; }
+        else if (it.tool === "highlighter") { ctx.globalAlpha = 0.35; ctx.strokeStyle = it.color; ctx.fillStyle = it.color; ctx.lineWidth = it.size * 2.4; }
+        else { ctx.strokeStyle = it.color; ctx.fillStyle = it.color; ctx.lineWidth = it.size; }
+        drawSmoothStroke(ctx, it.points, ctx.lineWidth); ctx.restore();
       }
-      const last = pts[pts.length - 1];
-      ctx.lineTo(last.x, last.y);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function renderDrawCanvas() {
-      const ctx = el.drawCanvas.getContext("2d");
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, el.drawCanvas.width, el.drawCanvas.height);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      for (const stroke of getPageStrokes(state.currentPage)) {
-        drawSmoothStroke(ctx, stroke);
+      function renderDrawCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        drawCanvas.width = Math.max(1, Math.round(state.logicalW * state.zoom * dpr));
+        drawCanvas.height = Math.max(1, Math.round(state.logicalH * state.zoom * dpr));
+        drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0); drawCtx.scale(state.zoom, state.zoom);
+        drawCtx.clearRect(0, 0, state.logicalW, state.logicalH);
+        state.items.forEach((it) => drawItem(drawCtx, it));
+        if (currentItem) drawItem(drawCtx, currentItem);
       }
-      if (state.activeStroke) {
-        drawSmoothStroke(ctx, state.activeStroke);
+      function isDarkColor(hex) {
+        const c = (hex || "").replace("#", "");
+        if (c.length !== 6) return false;
+        return (parseInt(c.slice(0,2),16)*299 + parseInt(c.slice(2,4),16)*587 + parseInt(c.slice(4,6),16)*114)/1000 < 128;
       }
-      ctx.restore();
-    }
-
-    async function renderPage(pageNum, scrollMode = "top") {
-      const token = ++state.renderToken;
-      state.currentPage = pageNum;
-      el.pageInfo.textContent = state.pageCount ? `${pageNum} / ${state.pageCount}` : "0 / 0";
-      [...el.sidebar.children].forEach((card, idx) => {
-        card.classList.toggle("active", idx + 1 === pageNum);
+      function renderNotes() {
+        notesLayer.innerHTML = "";
+        const selMode = state.tool === "select" && !spaceDown && !isPanning;
+        state.notes.forEach((n) => {
+          const el = document.createElement("div");
+          el.className = "sticky-note" + (n.id === state.selectedNoteId ? " selected" : "") + (n.id === state.editingNoteId ? " editing" : "");
+          el.style.cssText = `left:${Math.round(n.x*state.zoom)}px;top:${Math.round(n.y*state.zoom)}px;width:${Math.round(n.w*state.zoom)}px;height:${Math.round(n.h*state.zoom)}px;background:${n.color};pointer-events:${selMode?"auto":"none"};`;
+          const ta = document.createElement("textarea");
+          ta.value = n.text; ta.style.fontSize = Math.max(10, Math.round(16 * state.zoom)) + "px";
+          ta.style.color = isDarkColor(n.color) ? "#fff" : "#111827";
+          ta.addEventListener("input", () => { n.text = ta.value; });
+          const handle = document.createElement("div"); handle.className = "note-resize-handle";
+          el.addEventListener("pointerdown", (e) => {
+            if (!selMode || e.button !== 0 || e.target === handle || state.editingNoteId === n.id) return;
+            e.stopPropagation(); state.selectedNoteId = n.id; state.editingNoteId = null; renderNotes(); updateDeleteNoteButton();
+            const sx = e.clientX, sy = e.clientY, ox = n.x, oy = n.y;
+            const onMove = (ev) => { n.x = Math.max(0, Math.min(state.logicalW - n.w, ox + (ev.clientX - sx)/state.zoom)); n.y = Math.max(0, Math.min(state.logicalH - n.h, oy + (ev.clientY - sy)/state.zoom)); el.style.left = Math.round(n.x*state.zoom)+"px"; el.style.top = Math.round(n.y*state.zoom)+"px"; };
+            const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
+            window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
+          });
+          el.addEventListener("dblclick", (e) => {
+            if (!selMode) return; e.stopPropagation(); state.selectedNoteId = n.id; state.editingNoteId = n.id; renderNotes();
+            const t = notesLayer.querySelectorAll(".sticky-note textarea")[state.notes.findIndex(x=>x.id===n.id)];
+            if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+          });
+          handle.addEventListener("pointerdown", (e) => {
+            if (!selMode || e.button !== 0) return; e.stopPropagation();
+            const sx = e.clientX, sy = e.clientY, ow = n.w, oh = n.h;
+            const onMove = (ev) => { n.w = Math.max(60, Math.min(state.logicalW - n.x, ow + (ev.clientX - sx)/state.zoom)); n.h = Math.max(40, Math.min(state.logicalH - n.y, oh + (ev.clientY - sy)/state.zoom)); el.style.width = Math.round(n.w*state.zoom)+"px"; el.style.height = Math.round(n.h*state.zoom)+"px"; };
+            const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
+            window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
+          });
+          el.append(ta, handle); notesLayer.appendChild(el);
+        });
+      }
+      function applyZoom(z) {
+        state.zoom = Math.max(0.3, Math.min(3.5, z));
+        const w = Math.round(state.logicalW * state.zoom), h = Math.round(state.logicalH * state.zoom);
+        const asp = `${state.logicalW} / ${state.logicalH}`;
+        [stageOuter, docStage, bgCanvas, notesLayer, drawCanvas].forEach((el) => {
+          el.style.width = w + "px"; el.style.height = h + "px"; el.style.aspectRatio = asp;
+        });
+        zoomResetBtn.textContent = Math.round(state.zoom * 100) + "% (" + w + "px)";
+        renderBgCanvas(); renderDrawCanvas(); renderNotes();
+      }
+      function fitToWidth() {
+        const availW = Math.max(300, (workspace.clientWidth || window.innerWidth) - 44);
+        applyZoom(availW / Math.max(1, state.logicalW));
+      }
+      function getPoint(e) {
+        const r = drawCanvas.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * (state.logicalW / Math.max(1, r.width)), y: (e.clientY - r.top) * (state.logicalH / Math.max(1, r.height)) };
+      }
+      function shouldAutoCorrectStroke(pts) {
+        if (!state.autoCorrect || !pts || pts.length < 28) return false;
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        pts.forEach((p) => { if (p.x < minX) minX = p.x; if (p.y < minY) minY = p.y; if (p.x > maxX) maxX = p.x; if (p.y > maxY) maxY = p.y; });
+        return Math.hypot(maxX - minX, maxY - minY) >= 140;
+      }
+      function recognizeStroke(raw) {
+        if (!shouldAutoCorrectStroke(raw.points)) return null;
+        const pts = raw.points, first = pts[0], last = pts[pts.length - 1];
+        const se = Math.hypot(last.x - first.x, last.y - first.y);
+        if (se >= 60) {
+          let maxDev = 0; const dx = last.x - first.x, dy = last.y - first.y;
+          for (let i = 1; i < pts.length - 1; i++) {
+            const dev = Math.abs(dy * pts[i].x - dx * pts[i].y + last.x * first.y - last.y * first.x) / se;
+            if (dev > maxDev) maxDev = dev;
+          }
+          if (maxDev / se < 0.08) return { label: "직선", item: { tool: "line", color: raw.color, size: raw.size, x1: first.x, y1: first.y, x2: last.x, y2: last.y } };
+        }
+        return null;
+      }
+      drawCanvas.addEventListener("pointerdown", (e) => {
+        if (spaceDown || e.button === 1) { e.preventDefault(); isPanning = true; panX = e.clientX; panY = e.clientY; panSL = workspace.scrollLeft; panST = workspace.scrollTop; drawCanvas.setPointerCapture(e.pointerId); return; }
+        if (state.tool === "select" || e.button !== 0) return;
+        isDrawing = true; pushUndo(); const pt = getPoint(e);
+        currentItem = SHAPE_TOOLS.has(state.tool)
+          ? { tool: state.tool, color: state.color, size: state.size, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y }
+          : { tool: state.tool, color: state.color, size: state.size, points: [pt] };
+        drawCanvas.setPointerCapture(e.pointerId); renderDrawCanvas();
       });
-
-      const bgCtx = el.bgCanvas.getContext("2d");
-      if (!state.pdfDoc) {
-        syncStageSize(900, 1270);
-        bgCtx.fillStyle = el.bgSelect.value;
-        bgCtx.fillRect(0, 0, state.baseWidth, state.baseHeight);
+      drawCanvas.addEventListener("pointermove", (e) => {
+        if (isPanning) { workspace.scrollLeft = panSL - (e.clientX - panX); workspace.scrollTop = panST - (e.clientY - panY); return; }
+        if (!isDrawing || !currentItem) return;
+        const evs = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [e];
+        if (SHAPE_TOOLS.has(currentItem.tool)) { const pt = getPoint(evs[evs.length - 1]); currentItem.x2 = pt.x; currentItem.y2 = pt.y; }
+        else evs.forEach((ev) => { const pt = getPoint(ev), pts = currentItem.points, prev = pts[pts.length - 1]; if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 0.4) pts.push(pt); });
         renderDrawCanvas();
-        return;
+      });
+      function finishPtr(e) {
+        if (isPanning) { isPanning = false; try { drawCanvas.releasePointerCapture(e.pointerId); } catch (_) {} return; }
+        if (!isDrawing) return; isDrawing = false;
+        if (currentItem) {
+          const raw = currentItem; currentItem = null; state.items.push(raw);
+          if (state.autoCorrect && raw.tool === "pen") {
+            const rec = recognizeStroke(raw);
+            if (rec) { pushUndo(); state.items[state.items.length - 1] = rec.item; showToast("자동 보정: " + rec.label); }
+          }
+        }
+        try { drawCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        renderDrawCanvas();
       }
-
-      const page = await state.pdfDoc.getPage(pageNum);
-      if (token !== state.renderToken) return;
-
-      const viewport = page.getViewport({ scale: 1.5 });
-      const fitScale = Math.min(1, (el.workspace.clientWidth - 40) / viewport.width);
-      const renderViewport = page.getViewport({ scale: 1.5 * fitScale });
-      syncStageSize(renderViewport.width, renderViewport.height);
-
-      bgCtx.fillStyle = "#ffffff";
-      bgCtx.fillRect(0, 0, renderViewport.width, renderViewport.height);
-      await page.render({ canvasContext: bgCtx, viewport: renderViewport }).promise;
-      if (token !== state.renderToken) return;
-
-      renderDrawCanvas();
-      if (scrollMode === "bottom") {
-        el.workspace.scrollTop = Math.max(0, el.workspace.scrollHeight - el.workspace.clientHeight);
-      } else {
-        el.workspace.scrollTop = 0;
+      drawCanvas.addEventListener("pointerup", finishPtr);
+      drawCanvas.addEventListener("pointercancel", finishPtr);
+      workspace.addEventListener("wheel", (e) => {
+        if (e.ctrlKey) return; e.preventDefault();
+        const multi = state.docType === "pdf" && state.pdfDoc && state.totalPages >= 2;
+        const atTop = workspace.scrollTop <= 2, atBottom = workspace.scrollTop + workspace.clientHeight >= workspace.scrollHeight - 2;
+        if (multi && !wheelLock) {
+          if (e.deltaY > 0 && atBottom && state.currentPage < state.totalPages) { wheelLock = true; clearTimeout(wheelTimer); wheelTimer = setTimeout(() => (wheelLock = false), 350); goToPdfPage(state.currentPage + 1, "top"); return; }
+          if (e.deltaY < 0 && atTop && state.currentPage > 1) { wheelLock = true; clearTimeout(wheelTimer); wheelTimer = setTimeout(() => (wheelLock = false), 350); goToPdfPage(state.currentPage - 1, "bottom"); return; }
+        }
+        workspace.scrollTop = Math.max(0, Math.min(Math.max(0, workspace.scrollHeight - workspace.clientHeight), workspace.scrollTop + e.deltaY));
+        workspace.scrollLeft += e.deltaX;
+      }, { passive: false });
+      function setTool(t) {
+        state.tool = t; state.editingNoteId = null;
+        Object.keys(toolButtons).forEach((k) => toolButtons[k].classList.toggle("active", k === t));
+        drawCanvas.style.pointerEvents = (t === "select" && !spaceDown) ? "none" : "auto";
+        renderNotes();
       }
-    }
-
-    async function buildThumbnails() {
-      el.sidebar.innerHTML = "";
-      for (let i = 1; i <= state.pageCount; i++) {
-        const card = document.createElement("div");
-        card.className = "thumb" + (i === state.currentPage ? " active" : "");
-        const badge = document.createElement("span");
-        badge.textContent = String(i);
-        const canvas = document.createElement("canvas");
-        card.append(badge, canvas);
-        card.addEventListener("click", () => renderPage(i, "top"));
-        el.sidebar.appendChild(card);
-
-        try {
-          const page = await state.pdfDoc.getPage(i);
-          const vp = page.getViewport({ scale: 0.25 });
-          canvas.width = vp.width;
-          canvas.height = vp.height;
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
-        } catch (_) {}
-      }
-    }
-
-    async function openPdfFile(file) {
-      el.statusText.textContent = "PDF 불러오는 중...";
-      const pdfjsLib = await ensurePdfJs();
-      const raw = new Uint8Array(await file.arrayBuffer());
-
-      let doc = null;
-      try {
-        doc = await pdfjsLib.getDocument({ data: raw.slice(), disableWorker: true, isEvalSupported: false }).promise;
-      } catch (err) {
-        el.statusText.textContent = "PDF 읽기 실패: " + (err && err.message ? err.message : "형식 확인 필요");
-        return;
-      }
-
-      state.pdfDoc = doc;
-      state.pageCount = doc.numPages;
-      state.strokesByPage.clear();
-      el.statusText.textContent = `${file.name} (${doc.numPages}쪽)`;
-      await buildThumbnails();
-      await renderPage(1, "top");
-    }
-
-    function getPoint(e) {
-      const rect = el.drawCanvas.getBoundingClientRect();
-      return {
-        x: (e.clientX - rect.left) * (state.baseWidth / Math.max(rect.width, 1)),
-        y: (e.clientY - rect.top) * (state.baseHeight / Math.max(rect.height, 1))
-      };
-    }
-
-    el.drawCanvas.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      el.drawCanvas.setPointerCapture(e.pointerId);
-      const pt = getPoint(e);
-      state.activeStroke = {
-        tool: state.tool,
-        color: state.tool === "eraser" ? "#000000" : state.color,
-        size: state.tool === "eraser" ? Math.max(state.size * 4, 18) : state.size,
-        points: [pt]
-      };
-      renderDrawCanvas();
-    });
-
-    el.drawCanvas.addEventListener("pointermove", (e) => {
-      if (!state.activeStroke) return;
-      const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [e];
-      for (const ev of events) {
-        state.activeStroke.points.push(getPoint(ev));
-      }
-      renderDrawCanvas();
-    });
-
-    function finishStroke() {
-      if (!state.activeStroke) return;
-      getPageStrokes(state.currentPage).push(state.activeStroke);
-      state.activeStroke = null;
-      renderDrawCanvas();
-    }
-    el.drawCanvas.addEventListener("pointerup", finishStroke);
-    el.drawCanvas.addEventListener("pointercancel", finishStroke);
-
-    el.workspace.addEventListener("wheel", (e) => {
-      if (!state.pdfDoc || state.pageCount < 2 || state.wheelLock) return;
-      const atBottom = el.workspace.scrollTop + el.workspace.clientHeight >= el.workspace.scrollHeight - 4;
-      const atTop = el.workspace.scrollTop <= 4;
-      if (e.deltaY > 0 && atBottom && state.currentPage < state.pageCount) {
-        state.wheelLock = true;
-        renderPage(state.currentPage + 1, "top").finally(() => setTimeout(() => (state.wheelLock = false), 350));
-      } else if (e.deltaY < 0 && atTop && state.currentPage > 1) {
-        state.wheelLock = true;
-        renderPage(state.currentPage - 1, "bottom").finally(() => setTimeout(() => (state.wheelLock = false), 350));
-      }
-    }, { passive: true });
-
-    el.openBtn.addEventListener("click", () => el.fileInput.click());
-    el.fileInput.addEventListener("change", (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (f) openPdfFile(f);
-    });
-    el.toggleSidebarBtn.addEventListener("click", () => {
-      el.sidebar.classList.toggle("hidden");
-      el.toggleSidebarBtn.textContent = el.sidebar.classList.contains("hidden") ? "목록 펼치기" : "목록 접기";
-      if (state.pdfDoc) renderPage(state.currentPage, "top");
-    });
-    el.prevBtn.addEventListener("click", () => state.currentPage > 1 && renderPage(state.currentPage - 1, "top"));
-    el.nextBtn.addEventListener("click", () => state.currentPage < state.pageCount && renderPage(state.currentPage + 1, "top"));
-    el.bgSelect.addEventListener("change", () => renderPage(state.currentPage, "top"));
-    el.penBtn.addEventListener("click", () => (state.tool = "pen"));
-    el.eraserBtn.addEventListener("click", () => (state.tool = "eraser"));
-    el.sizeInput.addEventListener("change", () => (state.size = Math.max(1, Number(el.sizeInput.value) || 3)));
-    el.undoBtn.addEventListener("click", () => {
-      getPageStrokes(state.currentPage).pop();
-      renderDrawCanvas();
-    });
-    el.clearBtn.addEventListener("click", () => {
-      state.strokesByPage.set(state.currentPage, []);
-      renderDrawCanvas();
-    });
-    el.savePngBtn.addEventListener("click", () => {
-      const out = document.createElement("canvas");
-      out.width = el.bgCanvas.width;
-      out.height = el.bgCanvas.height;
-      const ctx = out.getContext("2d");
-      ctx.drawImage(el.bgCanvas, 0, 0);
-      ctx.drawImage(el.drawCanvas, 0, 0);
-      const a = document.createElement("a");
-      a.download = `page-${state.currentPage}.png`;
-      a.href = out.toDataURL("image/png");
-      a.click();
-    });
-
-    renderPage(1, "top");
+      Object.keys(toolButtons).forEach((k) => toolButtons[k].addEventListener("click", () => setTool(k)));
+      autoCorrectBtn.addEventListener("click", () => { state.autoCorrect = !state.autoCorrect; autoCorrectBtn.classList.toggle("active", state.autoCorrect); autoCorrectBtn.textContent = state.autoCorrect ? "자동 보정 ON" : "자동 보정 OFF"; });
+      addNoteBtn.addEventListener("click", () => { setTool("select"); const n = { id: state.noteSeq++, x: 40, y: 40, w: 180, h: 110, color: state.color, text: "" }; state.notes.push(n); state.selectedNoteId = n.id; renderNotes(); updateDeleteNoteButton(); });
+      swatches.forEach((sw) => sw.addEventListener("click", () => { state.color = sw.dataset.color; colorPicker.value = state.color; swatches.forEach((x) => x.classList.toggle("active", x === sw)); if (state.selectedNoteId !== null) { const n = state.notes.find((x) => x.id === state.selectedNoteId); if (n) { n.color = state.color; renderNotes(); } } }));
+      colorPicker.addEventListener("input", () => { state.color = colorPicker.value; });
+      sizeSlider.addEventListener("input", () => { state.size = Number(sizeSlider.value); sizeBadge.textContent = String(state.size); });
+      zoomOutBtn.addEventListener("click", () => applyZoom(state.zoom - 0.1));
+      zoomResetBtn.addEventListener("click", () => applyZoom(1.0));
+      zoomInBtn.addEventListener("click", () => applyZoom(state.zoom + 0.1));
+      fitWidthBtn.addEventListener("click", fitToWidth);
+      fullscreenBtn.addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : appContainer.requestFullscreen && appContainer.requestFullscreen());
+      bgSelect.addEventListener("change", () => { state.bg = bgSelect.value; renderBgCanvas(); });
+      toggleSidebarBtn.addEventListener("click", () => { sidebarCollapsed = !sidebarCollapsed; updatePdfNavUI(); setTimeout(fitToWidth, 60); });
+      prevPageBtn.addEventListener("click", () => goToPdfPage(state.currentPage - 1, "top"));
+      nextPageBtn.addEventListener("click", () => goToPdfPage(state.currentPage + 1, "top"));
+      pageInput.addEventListener("change", () => goToPdfPage(pageInput.value, "top"));
+      undoBtn.addEventListener("click", undo); redoBtn.addEventListener("click", redo);
+      deleteNoteBtn.addEventListener("click", () => { state.notes = state.notes.filter((n) => n.id !== state.selectedNoteId); state.selectedNoteId = null; renderNotes(); updateDeleteNoteButton(); });
+      clearAllBtn.addEventListener("click", () => clearModal.classList.add("open"));
+      document.getElementById("cancelClearBtn").addEventListener("click", () => clearModal.classList.remove("open"));
+      document.getElementById("clearStrokesOnlyBtn").addEventListener("click", () => { pushUndo(); state.items = []; renderDrawCanvas(); clearModal.classList.remove("open"); });
+      document.getElementById("clearNotesOnlyBtn").addEventListener("click", () => { state.notes = []; state.selectedNoteId = null; renderNotes(); updateDeleteNoteButton(); clearModal.classList.remove("open"); });
+      document.getElementById("clearBothBtn").addEventListener("click", () => { pushUndo(); state.items = []; state.notes = []; state.selectedNoteId = null; renderDrawCanvas(); renderNotes(); updateDeleteNoteButton(); clearModal.classList.remove("open"); });
+      savePngBtn.addEventListener("click", () => {
+        const out = document.createElement("canvas"); out.width = state.logicalW; out.height = state.logicalH;
+        const ctx = out.getContext("2d"); ctx.drawImage(bgCanvas, 0, 0, state.logicalW, state.logicalH); ctx.drawImage(drawCanvas, 0, 0, state.logicalW, state.logicalH);
+        const a = document.createElement("a"); a.download = "수능애_판서.png"; a.href = out.toDataURL("image/png"); a.click();
+      });
+      fileInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0]; e.target.value = "";
+        if (!file) return;
+        if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+          if (!window.pdfjsLib) { showToast("PDF.js를 불러오지 못했습니다."); return; }
+          const buf = new Uint8Array(await file.arrayBuffer());
+          const doc = await window.pdfjsLib.getDocument({ data: buf.slice(), disableWorker: true, isEvalSupported: false }).promise;
+          state.docType = "pdf"; state.pdfDoc = doc; state.totalPages = doc.numPages; state.currentPage = 1; state.pageStates = {};
+          loadPageState(1);
+          const vp = (await doc.getPage(1)).getViewport({ scale: 1 });
+          state.logicalW = Math.max(1, Math.round(vp.width)); state.logicalH = Math.max(1, Math.round(vp.height));
+          sidebarCollapsed = false; bgSelect.disabled = true; updatePdfNavUI(); fitToWidth(); buildThumbnails();
+          showToast(`${file.name} (${doc.numPages}쪽)`);
+        } else {
+          const img = new Image();
+          img.onload = () => { state.docType = "image"; state.pdfDoc = null; state.logicalW = img.naturalWidth || DEFAULT_W; state.logicalH = img.naturalHeight || DEFAULT_H; bgSelect.disabled = false; updatePdfNavUI(); fitToWidth(); };
+          img.src = URL.createObjectURL(file);
+        }
+      });
+      window.addEventListener("keydown", (e) => {
+        if (/INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
+        if (e.code === "Space") { e.preventDefault(); spaceDown = true; drawCanvas.style.pointerEvents = "auto"; }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+        else if (e.key.toLowerCase() === "v") setTool("select");
+        else if (e.key.toLowerCase() === "p") setTool("pen");
+        else if (e.key.toLowerCase() === "e") setTool("eraser");
+      });
+      window.addEventListener("keyup", (e) => { if (e.code === "Space") { spaceDown = false; isPanning = false; drawCanvas.style.pointerEvents = state.tool === "select" ? "none" : "auto"; } });
+      setTool("pen"); updateHistoryButtons(); fitToWidth();
+    })();
   </script>
 </body>
 </html>
