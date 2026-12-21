@@ -434,6 +434,7 @@
       z-index: 1;
       display: block;
       pointer-events: none;
+      touch-action: none;
     }
 
     #pdfFrame {
@@ -621,7 +622,7 @@
       <div class="tool-group">
         <button id="toolSelect" class="btn" type="button" title="선택 및 포스트잇 이동 (V)">선택/이동 (V)</button>
         <button id="toolPen" class="btn active" type="button" title="일반 펜 (P)">일반 펜 (P)</button>
-        <button id="autoCorrectBtn" class="btn active" type="button" title="일반 펜 자동 도형·함수 보정 켜기/끄기">자동 보정 ON</button>
+        <button id="autoCorrectBtn" class="btn" type="button" title="일반 펜 자동 도형·함수 보정 켜기/끄기">자동 보정 OFF</button>
         <button id="toolHighlighter" class="btn" type="button" title="형광펜 (H)">형광펜 (H)</button>
         <button id="toolEraser" class="btn" type="button" title="부분 지우개 (E)">부분 지우개 (E)</button>
         <button id="toolLine" class="btn" type="button" title="직선 도형">직선</button>
@@ -794,7 +795,7 @@
       // 앱 상태
       const state = {
         tool: "pen",            // 'select' | 'pen' | 'highlighter' | 'eraser' | 'line' | 'rect' | 'circle' | 'arrow'
-        autoCorrect: true,      // 일반 펜 자동 도형·함수 보정 여부
+        autoCorrect: false,     // 와콤 필기 보호를 위해 기본값 OFF
         color: "#111827",
         size: 4,
         bg: "white",            // 'white' | 'grid' | 'lined' | 'black'
@@ -1569,14 +1570,14 @@
         const availW = Math.max(300, Math.min(wsW, window.innerWidth) - 44);
         const rawZoom = availW / state.logicalW;
         applyZoom(rawZoom, true);
-      }
-
-      // 포인터 좌표를 논리 좌표로 변환
-      function getLogicalPoint(e) {
+      // 포인터 좌표를 논리 좌표로 변환 (단일화된 getCanvasPoint - 눌림/밀림 방지)
+      function getCanvasPoint(e) {
         const rect = drawCanvas.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? state.logicalW / rect.width : 1;
+        const scaleY = rect.height > 0 ? state.logicalH / rect.height : 1;
         return {
-          x: (e.clientX - rect.left) / state.zoom,
-          y: (e.clientY - rect.top) / state.zoom
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
         };
       }
 
@@ -1634,24 +1635,8 @@
             }
             b[r] += pows[r] * y;
           }
-        }
-
-        for (let r = 0; r < m; r++) A[r][r] += 1e-6;
-        return solveLinearSystem(A, b);
-      }
-
-      function evalPoly(coeffs, x) {
-        let sum = 0;
-        let p = 1;
-        for (let i = 0; i < coeffs.length; i++) {
-          sum += coeffs[i] * p;
-          p *= x;
-        }
-        return sum;
-      }
-
-      // 문제지 글씨 보호용 자동 보정 게이트 (작은 글씨·기호 오인식 억제)
-      function shouldAutoCorrectStroke(pts, minSpan = 120, minPoints = 24) {
+      // 문제지 글씨 보호용 자동 보정 게이트 (와콤 작은 글씨·기호 오인식 억제)
+      function shouldAutoCorrectStroke(pts, minSpan = 140, minPoints = 28) {
         if (!state.autoCorrect || !Array.isArray(pts) || pts.length < minPoints) {
           return false;
         }
@@ -1671,7 +1656,23 @@
       function recognizeStroke(rawItem) {
         try {
           const pts = rawItem && rawItem.points;
-          if (!shouldAutoCorrectStroke(pts, 120, 24)) return null;
+          if (!shouldAutoCorrectStroke(pts, 140, 28)) return null;
+
+          // 경계 박스 및 기본 거리 계산
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+          }
+          const w = maxX - minX;
+          const h = maxY - minY;
+          const maxDim = Math.max(w, h);
+          const first = pts[0];
+          const last = pts[pts.length - 1];
+          const seDist = Math.hypot(last.x - first.x, last.y - first.y);
 
           // 1. 직선 인식
           if (seDist >= 60) {
@@ -1856,7 +1857,7 @@
 
         isDrawing = true;
         pushUndo();
-        const pt = getLogicalPoint(e);
+        const pt = getCanvasPoint(e);
 
         if (SHAPE_TOOLS.has(state.tool)) {
           currentItem = {
@@ -1888,13 +1889,26 @@
           return;
         }
         if (!isDrawing || !currentItem) return;
-        const pt = getLogicalPoint(e);
+
+        // 와콤 타블렛 빠른 펜 이동 시 중간 좌표(getCoalescedEvents) 촘촘하게 수집
+        const events = (typeof e.getCoalescedEvents === "function")
+          ? e.getCoalescedEvents()
+          : [e];
 
         if (SHAPE_TOOLS.has(currentItem.tool)) {
+          const lastEv = events.length > 0 ? events[events.length - 1] : e;
+          const pt = getCanvasPoint(lastEv);
           currentItem.x2 = pt.x;
           currentItem.y2 = pt.y;
         } else {
-          currentItem.points.push(pt);
+          for (let i = 0; i < events.length; i++) {
+            const pt = getCanvasPoint(events[i]);
+            const pts = currentItem.points;
+            const prev = pts[pts.length - 1];
+            if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 0.4) {
+              pts.push(pt);
+            }
+          }
         }
         renderDrawCanvas();
       });
