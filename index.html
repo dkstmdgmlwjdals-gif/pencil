@@ -222,6 +222,7 @@
       let pdfRenderTask = null, thumbRenderSeq = 0, sidebarCollapsed = false, isDrawing = false, currentItem = null;
       let spaceDown = false, isPanning = false, panX = 0, panY = 0, panSL = 0, panST = 0;
       let toastTimer = null, wheelLock = false, wheelTimer = null;
+      let drawRafId = null;
 
       function showToast(msg) {
         toastEl.textContent = msg;
@@ -244,8 +245,8 @@
       function cloneNotes(arr) { return arr.map((n) => ({ ...n })); }
       function updateHistoryButtons() { undoBtn.disabled = !state.undoStack.length; redoBtn.disabled = !state.redoStack.length; }
       function pushUndo() { state.undoStack.push(cloneItems(state.items)); if (state.undoStack.length > 100) state.undoStack.shift(); state.redoStack = []; updateHistoryButtons(); }
-      function undo() { if (!state.undoStack.length) return; state.redoStack.push(cloneItems(state.items)); state.items = state.undoStack.pop(); renderDrawCanvas(); updateHistoryButtons(); }
-      function redo() { if (!state.redoStack.length) return; state.undoStack.push(cloneItems(state.items)); state.items = state.redoStack.pop(); renderDrawCanvas(); updateHistoryButtons(); }
+      function undo() { if (!state.undoStack.length) return; state.redoStack.push(cloneItems(state.items)); state.items = state.undoStack.pop(); scheduleDraw(); updateHistoryButtons(); }
+      function redo() { if (!state.redoStack.length) return; state.undoStack.push(cloneItems(state.items)); state.items = state.redoStack.pop(); scheduleDraw(); updateHistoryButtons(); }
       function updateDeleteNoteButton() { deleteNoteBtn.disabled = state.selectedNoteId === null; }
 
       function saveCurrentPageState() {
@@ -383,14 +384,33 @@
         else { ctx.strokeStyle = it.color; ctx.fillStyle = it.color; ctx.lineWidth = it.size; }
         drawSmoothStroke(ctx, it.points, ctx.lineWidth); ctx.restore();
       }
+      // 확대·축소 또는 페이지 전환 시에만 캔버스 실제 해상도를 재설정 (깜빡임 원인 제거)
+      function syncDrawCanvasSize() {
+        const dpr = window.devicePixelRatio || 1;
+        const targetW = Math.max(1, Math.round(state.logicalW * state.zoom * dpr));
+        const targetH = Math.max(1, Math.round(state.logicalH * state.zoom * dpr));
+        if (drawCanvas.width !== targetW || drawCanvas.height !== targetH) {
+          drawCanvas.width = targetW;
+          drawCanvas.height = targetH;
+        }
+      }
       function renderDrawCanvas() {
         const dpr = window.devicePixelRatio || 1;
-        drawCanvas.width = Math.max(1, Math.round(state.logicalW * state.zoom * dpr));
-        drawCanvas.height = Math.max(1, Math.round(state.logicalH * state.zoom * dpr));
-        drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0); drawCtx.scale(state.zoom, state.zoom);
+        drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawCtx.scale(state.zoom, state.zoom);
         drawCtx.clearRect(0, 0, state.logicalW, state.logicalH);
-        state.items.forEach((it) => drawItem(drawCtx, it));
+        for (let i = 0; i < state.items.length; i++) {
+          drawItem(drawCtx, state.items[i]);
+        }
         if (currentItem) drawItem(drawCtx, currentItem);
+      }
+      // requestAnimationFrame으로 프레임당 1회만 부드럽게 렌더링
+      function scheduleDraw() {
+        if (drawRafId !== null) return;
+        drawRafId = requestAnimationFrame(() => {
+          drawRafId = null;
+          renderDrawCanvas();
+        });
       }
       function isDarkColor(hex) {
         const c = (hex || "").replace("#", "");
@@ -471,7 +491,10 @@
           el.style.width = w + "px"; el.style.height = h + "px"; el.style.aspectRatio = asp;
         });
         zoomResetBtn.textContent = Math.round(state.zoom * 100) + "% (" + w + "px)";
-        renderBgCanvas(); renderDrawCanvas(); renderNotes();
+        syncDrawCanvasSize();
+        renderBgCanvas();
+        renderDrawCanvas();
+        renderNotes();
       }
       function fitToWidth() {
         const availW = Math.max(300, (workspace.clientWidth || window.innerWidth) - 44);
@@ -541,15 +564,22 @@
         currentItem = SHAPE_TOOLS.has(state.tool)
           ? { tool: state.tool, color: state.color, size: state.size, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y }
           : { tool: state.tool, color: state.color, size: state.size, points: [pt] };
-        drawCanvas.setPointerCapture(e.pointerId); renderDrawCanvas();
+        drawCanvas.setPointerCapture(e.pointerId);
+        scheduleDraw();
       });
       drawCanvas.addEventListener("pointermove", (e) => {
         if (isPanning) { workspace.scrollLeft = panSL - (e.clientX - panX); workspace.scrollTop = panST - (e.clientY - panY); return; }
         if (!isDrawing || !currentItem) return;
         const evs = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [e];
-        if (SHAPE_TOOLS.has(currentItem.tool)) { const pt = getPoint(evs[evs.length - 1]); currentItem.x2 = pt.x; currentItem.y2 = pt.y; }
-        else evs.forEach((ev) => { const pt = getPoint(ev), pts = currentItem.points, prev = pts[pts.length - 1]; if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 0.4) pts.push(pt); });
-        renderDrawCanvas();
+        if (SHAPE_TOOLS.has(currentItem.tool)) {
+          const pt = getPoint(evs[evs.length - 1]); currentItem.x2 = pt.x; currentItem.y2 = pt.y;
+        } else {
+          evs.forEach((ev) => {
+            const pt = getPoint(ev), pts = currentItem.points, prev = pts[pts.length - 1];
+            if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 0.4) pts.push(pt);
+          });
+        }
+        scheduleDraw();
       });
       function finishPtr(e) {
         if (isPanning) { isPanning = false; try { drawCanvas.releasePointerCapture(e.pointerId); } catch (_) {} return; }
@@ -562,29 +592,21 @@
           }
         }
         try { drawCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
-        renderDrawCanvas();
+        scheduleDraw();
       }
       drawCanvas.addEventListener("pointerup", finishPtr);
       drawCanvas.addEventListener("pointercancel", finishPtr);
 
-      // 선택 모드에서 빈 공간 클릭 시 포스트잇 선택 해제
       workspace.addEventListener("pointerdown", (e) => {
         if (state.tool === "select" && e.target === workspace) {
           state.selectedNoteId = null; state.editingNoteId = null; renderNotes(); updateDeleteNoteButton();
         }
       });
 
-      // 드래그 앤 드롭 파일 열기
-      function onDragOver(e) {
-        e.preventDefault();
-        workspace.classList.add("drag-over");
-      }
-      function onDragLeave(e) {
-        if (e.target === workspace) workspace.classList.remove("drag-over");
-      }
+      function onDragOver(e) { e.preventDefault(); workspace.classList.add("drag-over"); }
+      function onDragLeave(e) { if (e.target === workspace) workspace.classList.remove("drag-over"); }
       function onDrop(e) {
-        e.preventDefault();
-        workspace.classList.remove("drag-over");
+        e.preventDefault(); workspace.classList.remove("drag-over");
         const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
         if (f) loadFile(f);
       }
@@ -647,9 +669,9 @@
       deleteNoteBtn.addEventListener("click", () => { state.notes = state.notes.filter((n) => n.id !== state.selectedNoteId); state.selectedNoteId = null; renderNotes(); updateDeleteNoteButton(); });
       clearAllBtn.addEventListener("click", () => clearModal.classList.add("open"));
       document.getElementById("cancelClearBtn").addEventListener("click", () => clearModal.classList.remove("open"));
-      document.getElementById("clearStrokesOnlyBtn").addEventListener("click", () => { pushUndo(); state.items = []; renderDrawCanvas(); clearModal.classList.remove("open"); });
+      document.getElementById("clearStrokesOnlyBtn").addEventListener("click", () => { pushUndo(); state.items = []; scheduleDraw(); clearModal.classList.remove("open"); });
       document.getElementById("clearNotesOnlyBtn").addEventListener("click", () => { state.notes = []; state.selectedNoteId = null; renderNotes(); updateDeleteNoteButton(); clearModal.classList.remove("open"); });
-      document.getElementById("clearBothBtn").addEventListener("click", () => { pushUndo(); state.items = []; state.notes = []; state.selectedNoteId = null; renderDrawCanvas(); renderNotes(); updateDeleteNoteButton(); clearModal.classList.remove("open"); });
+      document.getElementById("clearBothBtn").addEventListener("click", () => { pushUndo(); state.items = []; state.notes = []; state.selectedNoteId = null; scheduleDraw(); renderNotes(); updateDeleteNoteButton(); clearModal.classList.remove("open"); });
       savePngBtn.addEventListener("click", () => {
         const out = document.createElement("canvas"); out.width = state.logicalW; out.height = state.logicalH;
         const ctx = out.getContext("2d"); ctx.drawImage(bgCanvas, 0, 0, state.logicalW, state.logicalH); ctx.drawImage(drawCanvas, 0, 0, state.logicalW, state.logicalH);
